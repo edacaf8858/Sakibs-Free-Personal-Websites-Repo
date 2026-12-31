@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inscription</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dcd8cf">
+<style>
+/* Inscription. Your name and the places you have been, cut into pale stone with a proper V.
+   The light follows the hand and travels as you scroll, so the letters are drawn only by shadow. */
+@font-face{font-family:Marcellus;src:url(../../fonts/marcellus.woff2);font-display:swap}
+@font-face{font-family:Ysabeau;src:url(../../fonts/ysabeau.woff2);font-weight:1 1000;font-display:swap}
+:root{--stone:#dcd8cf;--ink:#34302a;--soft:#5f594f;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+p,li,dd,b,a,h1,h2{overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;background:var(--stone)}
+body{color:var(--ink);font:450 21px/1.5 Ysabeau,Optima,Candara,sans-serif;font-feature-settings:"lnum";-webkit-font-smoothing:antialiased;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;height:100lvh;display:block}
+main{position:relative;padding:0 clamp(20px,5vw,80px)}
+section{padding:clamp(90px,19vh,190px) 0;display:grid;justify-items:center;text-align:center}
+.first{min-height:100svh;padding:0 0 9svh;align-content:end}
+h1,h2{font:400 40px/1 Marcellus,Optima,serif;text-transform:uppercase;width:100%}
+.cut{display:block;width:100%;position:relative}
+.gl .cut{color:transparent}.gl .cut::selection{color:var(--ink)}
+.cut i{font-style:normal;display:block;white-space:nowrap;line-height:1.12}
+.first h1{margin-bottom:7svh}
+.t{max-width:31em;margin-top:clamp(20px,3.4vh,38px)}
+.t p{text-wrap:balance}.t p+p{margin-top:10px}
+.lead{font-size:clamp(22px,1.75vw,27px);line-height:1.4}
+.soft{color:var(--soft);font-size:19px}
+ul{list-style:none;margin-top:16px;font-size:19px;color:var(--soft)}li+li{margin-top:3px}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em}
+a:hover{text-decoration-thickness:2px}a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.last{min-height:92svh;align-content:center}
+nav{display:flex;flex-wrap:wrap;gap:4px 28px;justify-content:center;margin-top:22px}
+@media(max-width:820px){body{font-size:19px}section{padding:76px 0}.first{padding-bottom:8svh}.soft,ul{font-size:18px}}
+@media print{canvas{display:none}.gl .cut{color:#000}.cut i{font-size:22px!important;display:inline;white-space:normal}.cut i+i::before{content:" "}section{padding:12px 0;min-height:0!important;text-align:left;justify-items:start}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="main"></main>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D a,b,c;uniform vec4 ra,rb,rc;uniform vec2 s;uniform float y,deep,dpr;uniform vec3 sun;
+float h(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+vec4 at(vec2 p){vec4 o=vec4(.5,.5,0.,0.);vec2 q=(p-ra.xy)/ra.zw;if(ra.z>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)o=texture2D(a,q);q=(p-rb.xy)/rb.zw;if(rb.z>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)o=texture2D(b,q);q=(p-rc.xy)/rc.zw;if(rc.z>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)o=texture2D(c,q);return o;}
+void main(){vec2 p=vec2(v.x*s.x,(1.-v.y)*s.y),w=p+vec2(0.,y);vec4 t=at(p);vec2 g=(t.rg-.5)*2.;float z=t.b*deep;
+ vec2 e=vec2(1.1,0.);float g0=n(w*.55)+.5*n(w*1.3);vec2 rough=vec2(n((w+e)*.55)+.5*n((w+e)*1.3)-g0,n((w+e.yx)*.55)+.5*n((w+e.yx)*1.3)-g0);
+ vec3 N=normalize(vec3(g*1.15*t.a-rough*.075,1.));vec3 to=vec3(sun.xy-p,sun.z);float dist=length(to);vec3 L=to/dist;
+ float lit=max(0.,dot(N,L)),flat_=L.z,sh=1.;
+ if(z>.4){vec2 d=normalize(L.xy+1e-5);float rise=L.z/max(.05,length(L.xy));for(int i=1;i<=14;i++){float r=float(i)*deep*.16;float ray=-z+r*rise;if(ray>0.)break;sh=min(sh,1.-smoothstep(0.,1.6,-at(p+d*r).b*deep-ray));}}
+ float glow=mix(.93,1.045,smoothstep(1500.,120.,length(sun.xy-p)));
+ float tone=n(w*.004)*.5+n(w*.017)*.3+n(w*.09)*.2;vec3 stone=vec3(.868,.849,.812)*(1.+(tone-.5)*.035);
+ float k=(lit*mix(.42,1.,sh))/max(.2,flat_);k=mix(1.,k,.82);k=mix(k,k*.965,step(.4,z)*t.b);
+ gl_FragColor=vec4(stone*glow*clamp(k,.34,1.17)+(h(p*dpr)-.5)*.012,1.);}`;
+Page.start(me => {
+  const { h, $, all, link, clamp, lerp, mouse } = Page, main = $('#main'), rest = me.links.filter(l => l.url !== me.ask.url), bare = u => u.replace(/^https?:\/\/(www\.)?|\/$/g, '');
+  const cut = (tag, t) => { const e = h(tag, { class: 'cut', 'aria-label': t }); e.dataset.t = t; return e; }, sec = (cls, a, ...kids) => h('section', { class: cls }, a, h('div', { class: 't' }, kids));
+  main.append(
+    sec('first', cut('h1', me.name), h('p', { class: 'lead' }, me.hello), h('p', { class: 'soft' }, [me.role, me.place].filter(Boolean).join('. ').replace('.. ', '. '))),
+    ...me.stops.map(o => sec('', cut('h2', o.title), o.say && h('p', { class: 'lead' }, o.say), h('p', { class: 'soft' }, [o.where, o.when].filter(Boolean).join(', ')), o.wins.length > 0 && h('ul', {}, o.wins.map(w => h('li', {}, w))), o.url && h('p', { class: 'soft' }, link(o.url, 'See more')))),
+    ...me.made.map(o => sec('', cut('h2', o.name), h('p', { class: 'lead' }, o.say), o.url && h('p', { class: 'soft' }, link(o.url, bare(o.url))))),
+    sec('last', cut('h2', 'Say hello'), me.ask.more && h('p', { class: 'lead' }, me.ask.more), h('nav', {}, me.ask.url && link(me.ask.url, me.ask.label), rest.map(l => link(l.url, l.label)))));
+  const c = $('#c'), gl = Page.gl(c, FRAG); if (gl) document.documentElement.classList.add('gl'); else c.style.display = 'none';
+
+  // set each inscription: the line breaks that let the letters be largest
+  const pen = document.createElement('canvas').getContext('2d'), TRACK = 0.03; let cuts = [], D, W, H, small, deep;
+  const lay = () => { small = innerWidth <= 820; const box = main.clientWidth - parseFloat(getComputedStyle(main).paddingLeft) * 2;
+    cuts = all('.cut').map((e, k) => { const words = e.dataset.t.toUpperCase().split(/\s+/); pen.font = '100px Marcellus,Optima,serif'; const wide = s => pen.measureText(s).width / 100 + s.length * TRACK; let best = null; for (let n = 1; n <= Math.min(5, words.length); n++) { const all = wide(words.join(' ')), lines = []; let cur = '', left = words.slice(); while (left.length) { const next = cur ? cur + ' ' + left[0] : left[0]; if (cur && lines.length < n - 1 && Math.abs(wide(next) - all / n) > Math.abs(wide(cur) - all / n) && wide(next) > all / n) { lines.push(cur); cur = ''; } else { cur = next; left.shift(); } } lines.push(cur); const z = Math.min((box * (k ? (small ? 0.96 : 0.78) : small ? 0.99 : 0.96)) / Math.max(...lines.map(wide)), small ? (k ? 58 : 92) : k ? 104 : Math.min(210, innerHeight * 0.27), (innerHeight * 0.5) / lines.length); if (!best || z > best.z * 1.12) best = { z, lines }; }
+      e.replaceChildren(...best.lines.map(s => h('i', { 'aria-hidden': 'true', style: { 'font-size': best.z + 'px', 'letter-spacing': TRACK + 'em', 'margin-right': -TRACK + 'em' } }, s))); return { e, ...best, tex: null }; }); };
+  // the exact distance to the edge of each letter is the depth of the cut
+  const pass = (f, off, stride, n, F, V, Z) => { for (let q = 0; q < n; q++) F[q] = f[off + q * stride]; let k = 0; V[0] = 0; Z[0] = -1e20; Z[1] = 1e20; for (let q = 1, s; q < n; q++) { do { const r = V[k]; s = (F[q] - F[r] + q * q - r * r) / (q - r) / 2; } while (s <= Z[k] && --k > -1); k++; V[k] = q; Z[k] = s; Z[k + 1] = 1e20; } for (let q = 0, j = 0; q < n; q++) { while (Z[j + 1] < q) j++; const r = V[j]; f[off + q * stride] = F[r] + (q - r) * (q - r); } };
+  const carve = q => { const g = gl.g, pad = 24, full = q.e.offsetWidth, w0 = Math.min(full, (pen.font = '100px Marcellus,Optima,serif', Math.max(...q.lines.map(s => pen.measureText(s).width / 100 + s.length * TRACK))) * q.z + pad * 2), h0 = q.e.offsetHeight + pad * 2, sc = Math.min(2, Math.sqrt(1.3e6 / (w0 * h0))), w = Math.round(w0 * sc), hh = Math.round(h0 * sc), o = document.createElement('canvas'); o.width = w; o.height = hh; const x = o.getContext('2d', { willReadFrequently: true }); x.scale(sc, sc); x.font = `${q.z}px Marcellus,Optima,serif`; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const lh = q.z * 1.12;
+    q.lines.forEach((s, i) => { let total = 0; const ws = [...s].map((ch, j) => { const v = x.measureText(s.slice(0, j + 1)).width; return v; }); total = ws[ws.length - 1] + (s.length - 1) * TRACK * q.z; let X = (w0 - total) / 2; [...s].forEach((ch, j) => { x.fillText(ch, X + (j ? ws[j] - x.measureText(ch).width : 0) + j * TRACK * q.z, pad + i * lh + lh / 2 + q.z * 0.35); }); });
+    const px = x.getImageData(0, 0, w, hh).data, f = new Float64Array(w * hh); for (let i = 0; i < f.length; i++) { const v = px[i * 4 + 3] / 255; f[i] = v === 0 ? 0 : v === 1 ? 1e20 : Math.max(0, v - 0.5) ** 2; } const n = Math.max(w, hh), F = new Float64Array(n), V = new Uint16Array(n), Z = new Float64Array(n + 1); for (let i = 0; i < w; i++) pass(f, i, w, hh, F, V, Z); for (let j = 0; j < hh; j++) pass(f, j * w, 1, w, F, V, Z);
+    const R = new Float32Array(w * hh); for (let i = 0; i < R.length; i++) R[i] = Math.sqrt(Math.min(f[i], 1e8)); for (let k = 0; k < 3; k++) for (const st of [1, w]) { let was = R[0]; for (let i = st; i < R.length - st; i++) { const v = R[i], b = st === 1 ? was : R[i - st]; was = v; R[i] = (b + v * 2 + R[i + st]) / 4; } } const max = deep * sc, out = new Uint8Array(w * hh * 4), hit = []; let A = new Float32Array(w * hh), B = new Float32Array(w * hh); for (let j = 1; j < hh - 1; j++) for (let i = 1; i < w - 1; i++) { const m = j * w + i, r = R[m]; if (r <= 0 && R[m - 1] <= 0 && R[m + 1] <= 0 && R[m - w] <= 0 && R[m + w] <= 0) { out[m * 4] = out[m * 4 + 1] = 128; continue; } const gx = ((R[m + 1] - R[m - 1]) * 2 + R[m + 1 - w] - R[m - 1 - w] + R[m + 1 + w] - R[m - 1 + w]) / 8, gy = ((R[m + w] - R[m - w]) * 2 + R[m + w - 1] - R[m - w - 1] + R[m + w + 1] - R[m - w + 1]) / 8; A[m] = gx; B[m] = gy; hit.push(m); out[m * 4 + 2] = clamp(r / max) * 255; out[m * 4 + 3] = clamp(r + 0.5) * 255; }
+    for (let k = 0; k < 3; k++) { const a = A.slice(), b = B.slice(); for (const m of hit) { const gx = A[m], gy = B[m], l = Math.hypot(gx, gy); if (l < 0.2) continue; const tx = -gy / l, ty = gx / l, x0 = m % w, y0 = (m / w) | 0; let sx = gx, sy = gy, c = 1; for (const d of [-13, -10, -7, -4, -2, 2, 4, 7, 10, 13]) { const i = Math.round(x0 + tx * d), j = Math.round(y0 + ty * d); if (i < 0 || j < 0 || i >= w || j >= hh) continue; const n = j * w + i, p = A[n], q = B[n]; if (p * gx + q * gy > 0.8 * l * Math.hypot(p, q) && p * p + q * q > 0.05) { sx += p; sy += q; c++; } } a[m] = sx / c; b[m] = sy / c; } A = a; B = b; } // each face is planed along the stroke, so the grid does not show and the ridges stay sharp
+    for (const m of hit) { out[m * 4] = 128 + clamp(A[m], -1, 1) * 127; out[m * 4 + 1] = 128 + clamp(B[m], -1, 1) * 127; }
+    const t = g.createTexture(); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, hh, 0, g.RGBA, g.UNSIGNED_BYTE, out); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); q.tex = t; q.pad = pad; q.w = w0; q.h = h0; q.dx = (full - w0) / 2; };
+  Page.resize(() => { if (gl) cuts.forEach(q => q.tex && gl.g.deleteTexture(q.tex)); lay(); D = Math.min(small ? 2 : 1.5, devicePixelRatio || 1); W = innerWidth; H = gl ? c.clientHeight : innerHeight; deep = small ? 9 : 17; if (gl) { c.width = Math.round(W * D); c.height = Math.round(H * D); gl.g.viewport(0, 0, c.width, c.height); } cuts.forEach(q => { q.top = q.e.getBoundingClientRect().top + scrollY; q.left = q.e.getBoundingClientRect().left; }); });
+  if (!gl) return; let sx = null, sy = 0, sz = 0; const g = gl.g, u = gl.u;
+  Page.frame((t, dt) => {
+    const y = scrollY, show = cuts.filter(q => q.top - y < H + 200 && q.top - y + q.e.offsetHeight > -60).sort((a, b) => Math.abs(a.top - y - H / 2) - Math.abs(b.top - y - H / 2)).slice(0, 3); let made = 0; for (const q of show) if (!q.tex) { if (made++ && Page.t > 3) break; carve(q); }
+    if (!made) { const next = cuts.find(q => !q.tex && Math.abs(q.top - y) < H * 2.4); if (next && Math.abs(Page.v) < 30) carve(next); }
+    const share = clamp(y / Math.max(1, document.documentElement.scrollHeight - innerHeight)), day = -0.72 + share * 1.44, ax = W * (0.5 + Math.sin(day) * 0.62) + (Page.calm ? 0 : Math.sin(t * 0.23) * W * 0.03), ay = -H * 0.12, hand = Page.calm ? 0 : mouse.on, tx = lerp(ax, mouse.x, hand), ty = lerp(ay, mouse.y, hand), tz = lerp(Math.min(W, H) * 0.62, 230, hand), k = sx === null ? 1 : 1 - Math.exp(-dt * 5); sx = lerp(sx === null ? tx : sx, tx, k); sy = lerp(sy, ty, k); sz = lerp(sz || tz, tz, k);
+    g.useProgram(gl.p); g.uniform2f(u.s, W, H); g.uniform1f(u.y, y); g.uniform1f(u.deep, deep); g.uniform1f(u.dpr, D); g.uniform3f(u.sun, sx, sy, sz); ['a', 'b', 'c'].forEach((n, i) => { const q = show[i]; g.activeTexture(g.TEXTURE0 + i); if (q && q.tex) { g.bindTexture(g.TEXTURE_2D, q.tex); g.uniform4f(u['r' + n], q.left + q.dx, q.top - y - q.pad, q.w, q.h); } else g.uniform4f(u['r' + n], 0, 0, 0, 0); g.uniform1i(u[n], i); }); g.drawArrays(g.TRIANGLES, 0, 3);
+  });
+});
+</script>
+</body>
+</html>

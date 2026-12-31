@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050607">
+<style>
+/* Ask. One box in a dark room, and all the light comes from behind it. Your name stands in that light.
+   Scrolling types the next question. Visitors can type their own, and the box answers from your words only. */
+@font-face{font-family:Instrument;src:url(../../fonts/instrument.woff2);font-weight:400 700;font-display:swap}
+:root{--ground:#050607;--ink:#f3f6fb;--soft:#9aa3b1;--m:clamp(20px,4vw,60px);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ground);-webkit-text-size-adjust:100%}
+body{color:var(--ink);font:400 18px/1.5 Instrument,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+#stage{position:fixed;inset:0;height:100svh;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sky{position:absolute;left:0;right:0;top:0;overflow:hidden}
+.n{position:absolute;left:0;right:0;margin:0 auto;width:max-content;text-align:center;font-weight:600;letter-spacing:-.055em;line-height:.86;white-space:nowrap;will-change:transform;visibility:hidden;padding:0 .06em .06em 0;color:transparent;background:linear-gradient(#93a7ca59,#dfe8f7d9 62%,#fff 92%);-webkit-background-clip:text;background-clip:text}
+.n span{display:block}
+#dock{position:absolute;left:50%;width:min(50rem,100% - 2*var(--m));transform:translateX(-50%)}
+#box{position:relative;display:flex;align-items:center;gap:10px;height:72px;margin-top:-36px;padding:0 12px 0 26px;border-radius:22px;background:linear-gradient(#14171df5,#0b0d11fa);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(.42 + .5*var(--on,0))),inset 0 0 0 1px #ffffff1f,0 0 calc(50px + 70px*var(--on,0)) rgba(150,185,255,calc(.24 + .4*var(--on,0)))}
+#q{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:var(--ink);font:400 20px/1 Instrument,sans-serif;letter-spacing:-.01em;caret-color:#bcd2ff}
+#q::placeholder{color:#8d96a5;opacity:1}
+#box:focus-within{box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #ffffff80,0 0 calc(60px + 70px*var(--on,0)) rgba(150,185,255,.42)}
+#send{appearance:none;border:0;flex:none;width:48px;height:48px;border-radius:14px;background:#eef3fb;color:#0a0c10;cursor:pointer;display:grid;place-items:center}#send:hover{background:#fff}#send svg{width:20px;height:20px}
+#say{position:relative;margin-top:34px}
+.a{position:absolute;left:0;right:0;top:0;visibility:hidden;display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:0 44px;padding:0 4px;align-items:start;font-size:calc(1em*var(--f,1))}
+.a p,.a li{overflow-wrap:anywhere}
+.a .b{font-size:calc(clamp(22px,2.05vw,32px)*var(--f,1));line-height:1.26;letter-spacing:-.02em;text-wrap:pretty}.a .b i{font-style:normal}
+.a ul{list-style:none;color:var(--soft);padding-top:.32em}.a li+li{margin-top:5px}.a .wide{grid-column:1/-1;color:var(--ink);font-size:calc(21px*var(--f,1));line-height:1.36;letter-spacing:-.012em;padding:0}.a .wide li+li{margin-top:12px}.a .wide span{color:var(--soft)}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em;text-decoration-color:#ffffff66}a:hover{text-decoration-color:currentColor}
+#next{position:absolute;left:calc(50% - min(25rem,50% - var(--m)));right:var(--m);bottom:max(26px,env(safe-area-inset-bottom));display:flex;gap:8px;overflow:hidden}
+#next button{appearance:none;border:0;cursor:pointer;color:#c9d1de;background:#ffffff12;font:400 16.5px/1.25 Instrument,sans-serif;padding:11px 17px;border-radius:14px;white-space:nowrap;flex:none}#next button:hover{background:#ffffff26;color:#fff}
+:focus-visible{outline:2px solid #cfe0ff;outline-offset:3px}#q:focus-visible{outline:0}
+#paper{display:none}
+@media(max-width:820px){body{font-size:17px}#box{height:62px;margin-top:-31px;border-radius:19px;padding:0 8px 0 20px}#q{font-size:18px}#send{width:46px;height:46px}#say{margin-top:24px}.a{grid-template-columns:1fr;gap:14px;padding:0 2px}.a .wide{font-size:calc(18px*var(--f,1))}#next{overflow-x:auto;scrollbar-width:none;left:0;right:0;padding:0 var(--m);bottom:max(18px,env(safe-area-inset-bottom))}#next::-webkit-scrollbar{display:none}#next button{font-size:16px;padding:11px 15px}}
+@media print{#stage,#room{display:none}#paper{display:block;color:#000}html,body{background:#fff}#paper h2{font-size:18px;margin:16px 0 2px}}
+</style>
+</head>
+<body>
+<main id="stage"><canvas id="c" aria-hidden="true"></canvas><div id="sky"></div>
+<div id="dock"><form id="box"><input id="q" type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask me anything" aria-label="Ask me anything"><button id="send" aria-label="Ask"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.500V3.500M4.200 9.300 10 3.500l5.800 5.800"/></svg></button></form><div id="say" aria-live="polite"></div></div><div id="next"></div></main>
+<div id="room"></div>
+<section id="paper"></section>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+// every ray is a short walk from the pixel back to the lamp, counting the letters it passes through
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D a;uniform vec2 s;uniform float h,on,sink,t,name,dpr;uniform vec3 tint;
+float n(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float T(vec2 p){vec2 q=vec2(p.x,p.y-sink)/s;return p.y>h||q.y<0.?0.:texture2D(a,q).a;}
+void main(){vec2 p=vec2(v.x*s.x,(1.-v.y)*s.y),q=p;float fl=step(h,p.y),dy=abs(p.y-h),cx=s.x*.5,j=n(gl_FragCoord.xy);
+ if(fl>.5){q.y=2.*h-p.y;q.x+=(n(floor(vec2(p.y*dpr,3.)))-.5)*dy*.14+sin(p.y*.21+t)*dy*.03;}
+ vec2 L=vec2(mix(cx,q.x,.42),h+s.y*.05);vec3 ray=vec3(0.);
+ for(int i=0;i<44;i++){float k=(float(i)+j)/44.;float m=T(q+(L-q)*k*.86);ray+=m*exp(-k*1.7)*(1.+.55*cos(6.283*(k*1.15+vec3(.02,.27,.52))));}
+ ray/=44.;float x=(q.x-cx)/s.x,w=min(1.,900./s.x+.25);float d=length(vec2(x*1.25/w,dy/s.y*1.55));
+ vec3 fall=exp(-d*vec3(7.4,5.3,3.7));float slit=exp(-dy/(1.2+1.3*on))*exp(-x*x*(9.-3.*on)/w);
+ vec3 c=vec3(.0196,.0235,.0275);float e=.55+.85*on;
+ c+=fall*tint*(.42*e)*(fl>.5?.5:1.);
+ c+=ray*tint*exp(-d*vec3(2.1,1.6,1.15))*(3.1*name*(.75+.6*on))*(fl>.5?.34*exp(-dy/s.y*5.):1.);
+ if(fl>.5)c+=T(q)*tint*.10*exp(-dy/s.y*7.)*name;
+ c+=slit*(.55+.6*on);c=c/(1.+c*.32);gl_FragColor=vec4(c+(j-.5)/190.,1.);}`;
+Page.start(me => {
+  const { h, $, link, clamp, lerp, ease } = Page, end = s => (/[.!?]$/.test(s) ? s : s + '.'), list = (l, c) => l.filter(Boolean).length && h('ul', c ? { class: c } : {}, l.filter(Boolean).map(x => h('li', {}, x)));
+  const reach = () => [me.ask.url && link(me.ask.url, me.ask.label), ...me.links.filter(l => l.url !== me.ask.url).map(l => link(l.url, l.label))], items = [], seen = new Set();
+  const add = (n, q, o) => items.push({ n, q, words: '', ...o }), year = o => (o.span ? String(o.span.year) : (o.where.split(/[\s,]+/)[0] || o.title.split(' ')[0]));
+  add(me.name, '', { b: me.hello || me.role, side: list([me.hello && me.role, me.place]), words: 'who are you name do' });
+  me.stops.forEach((o, i) => { const s = o.pin, again = seen.has(s); seen.add(s); add(year(o), i === 0 ? 'Where did it start?' : !s ? `Tell me about ${o.title}.` : again ? `And then, at ${s}?` : `Tell me about ${s}.`, { again, b: o.say || end(o.title), side: list([o.say && o.title, o.where, o.when, ...o.wins, o.url && link(o.url, 'See more')]), words: [o.title, o.where, o.say, o.wins.join(' '), o.when, i === 0 ? 'start begin first born from grow up' : '', /universit|school|college|academy|institut|degree|b\.?sc|m\.?sc|mba|phd/i.test([o.title, o.where, o.wins].join()) ? 'study studied school university college degree education' : 'job jobs career experience'].join(' ') }); });
+  if (me.now) add('Now', 'What are you doing now?', { b: me.now, words: 'now today currently working lately busy job ' + me.now });
+  if (me.made.length) add('Made', 'What have you made?', { side: list(me.made.map(o => [o.url ? link(o.url, o.name) : o.name, ' ', h('span', {}, o.say)]), 'wide'), words: 'made make build built project projects portfolio work created ' + me.made.map(o => o.name + ' ' + o.say).join(' ') });
+  if (me.love.length) add('Loved', 'What do you love?', { b: end(me.love.join(', ')), words: 'love like favourite favorite book books read film movie music song food enjoy hobby hobbies fun ' + me.love.join(' ') });
+  me.more.forEach((s, i) => add('Psst', i ? 'Tell me one more.' : 'Tell me one small thing.', { again: i > 0, b: s, words: (i ? '' : 'secret small thing fact surprise else random ') + s }));
+  add('Hello', 'How do I reach you?', { b: me.ask.line, side: list(reach()), words: 'reach contact hire email mail call talk message hello hi write linkedin meet work with' });
+  const N = items.length; add('Hmm', '', { b: 'I do not have an answer to that one here. Ask me yourself.', side: list(reach()) });
+
+  const say = $('#say'), q = $('#q'), box = $('#box'), next = $('#next'), sky = $('#sky'), c = $('#c'), gl = Page.gl(c, FRAG);
+  items.forEach((o, i) => { const bits = (o.b || '').split(/(\s+)/).map(w => (/\S/.test(w) ? h('i', {}, w) : w)); o.w = bits.filter(b => b.tagName); o.big = h(i ? 'div' : 'h1', { class: 'n', ...(i ? { 'aria-hidden': 'true' } : {}) }); sky.append(o.big); o.e = h('div', { class: 'a' }, o.b && h('p', { class: 'b' }, bits), o.side || ''); say.append(o.e); });
+  $('#paper').append(h('h1', {}, me.name), ...items.slice(0, N).map(o => h('div', {}, o.q && h('h2', {}, o.q), [...o.e.children].map(n => n.cloneNode(true)))));
+
+  let W, H, D, small, step, hy; const asked = {};
+  const lay = o => { // the break that lets the word stand largest
+    const g = document.createElement('canvas').getContext('2d'); g.font = '600 100px Instrument,Arial,sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '-5.5px'; const wide = s => g.measureText(s).width, words = o.n.split(/\s+/), tall = hy * (small ? 0.7 : 0.84); let win = null;
+    for (let n = 1; n <= Math.min(4, words.length); n++) { const lines = ['']; const all = wide(words.join(' ')) / n; for (const w of words) { const k = lines.length - 1, t = lines[k] ? lines[k] + ' ' + w : w; if (lines[k] && k < n - 1 && wide(t) > all * 1.12) lines.push(w); else lines[k] = t; } const z = Math.min((W * (small ? 0.9 : 0.93)) / Math.max(...lines.map(wide)) * 100, tall / (lines.length * 0.86)); if (!win || z > win.z * 1.1) win = { z, lines }; }
+    win.tall = win.lines.length * 0.86 * win.z; win.top = hy - win.tall + win.z * 0.085 - (small ? 31 : 36) + Math.min(win.z * 0.13, small ? 15 : 30); o.fit = win; o.big.style.fontSize = win.z + 'px'; o.big.style.top = win.top + 'px'; o.big.replaceChildren(...win.lines.flatMap((l, i) => [i ? ' ' : '', h('span', {}, l)]));
+  };
+  const sheet = o => { const k = document.createElement('canvas'), z = o.fit.z; k.width = c.width; k.height = c.height; const g = k.getContext('2d'); g.scale(D, D); g.font = `600 ${z}px Instrument,Arial,sans-serif`; if ('letterSpacing' in g) g.letterSpacing = -0.055 * z + 'px'; o.fit.lines.forEach((l, i) => g.fillText(l, (W - g.measureText(l).width - 0.06 * z) / 2, o.fit.top + (i * 0.86 + 0.775) * z)); return k; };
+  Page.resize(() => {
+    W = innerWidth; H = $('#stage').clientHeight; small = W <= 820; step = H * (small ? 0.9 : 1); hy = H * (small ? 0.4 : 0.535); $('#dock').style.top = hy + 'px'; $('#room').style.height = (N - 1) * step + H + 'px'; if (gl) { D = Math.min(small ? 1.5 : 1, devicePixelRatio || 1); c.width = Math.round(W * D); c.height = Math.round(H * D); gl.g.viewport(0, 0, c.width, c.height); }
+    const room = H - hy - (small ? 31 + 24 + 74 : 36 + 34 + 82);
+    items.forEach(o => { lay(o); const lines = o.side ? [...o.side.children] : []; lines.forEach(x => (x.hidden = false)); for (let f = 1; f > 0.8; f -= 0.05) { o.e.style.setProperty('--f', f); if (o.e.offsetHeight <= room) break; } for (let k = lines.length - 1; k > 2 && o.e.offsetHeight > room; k--) lines[k].hidden = true; // too much for one screen: the last facts step back
+      if (gl) { const g = gl.g; if (o.tex) g.deleteTexture(o.tex); o.tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, o.tex); g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, g.ALPHA, g.UNSIGNED_BYTE, sheet(o)); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); } });
+  });
+  const line = i => asked[i] || items[i].q; let jump = null, pin = null, cur = 0, typing = false, chips = '';
+  const go = (j, text) => { if (text) asked[j] = text; else delete asked[j]; jump = { from: j === cur ? -1 : cur, to: j, t: 0 }; typing = false; if (j < N) { pin = null; scrollTo(0, j * step); } else pin = { i: j, y: scrollY }; };
+  const STOP = new Set('the a an is are was were do did you your i me my of in on at to and or it that this about tell what where how why when which who with for have has be been like can could would'.split(' '));
+  const find = s => { // the answer that shares the most words with the question
+    const w = (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(x => !STOP.has(x)); let top = 0, at = -1; items.slice(0, N).forEach((o, i) => { const bag = (o.q + ' ' + o.words).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [], p = w.reduce((n, x) => n + (bag.includes(x) ? 2 : x.length > 3 && bag.some(b => b.length > 3 && (b.startsWith(x) || x.startsWith(b))) ? 1 : 0), 0); if (p > top) { top = p; at = i; } }); return at < 0 ? (/^(who|what do you do)/i.test(s) ? 0 : N) : at; };
+  box.addEventListener('submit', e => { e.preventDefault(); const s = q.value.trim(); if (typing && s) { go(find(s), s); if (small) q.blur(); } else go((cur + 1) % N); });
+  q.addEventListener('input', () => { typing = true; }); q.addEventListener('focus', () => { if (!typing) { q.value = ''; typing = true; } }); q.addEventListener('blur', () => { if (!q.value.trim()) typing = false; });
+  const offer = i => { const l = []; for (let k = 1; l.length < 3 && k < N; k++) { const j = (i + k) % N; if (j && !items[j].again) l.push(j); } const key = l.join(); if (key === chips) return; chips = key; next.replaceChildren(...l.map(j => h('button', { type: 'button', onclick: () => go(j) }, items[j].q))); next.scrollLeft = 0; };
+  const show = (o, v, inn) => { // v: how much of it is here. The words come one after another
+    const on = v > 0.004; if (on !== o.on) { o.e.style.visibility = on ? 'visible' : 'hidden'; o.on = on; } if (!on) return;
+    const n = o.w.length || 1; o.w.forEach((w, i) => { const a = inn ? ease(v * (1 + 6 / n) * n / 6 - i / 6) : v, s = a.toFixed(2); if (w.s !== s) { w.s = s; w.style.opacity = s; w.style.filter = a > 0.98 || Page.calm ? '' : `blur(${((1 - a) * 7).toFixed(1)}px)`; } });
+    if (o.side) o.side.style.opacity = (inn && o.b ? ease((v - 0.4) / 0.6) : ease(v)).toFixed(3);
+  };
+  let flare = 0, start = 0; const tint = me.accent ? [1, 3, 5].map(i => (parseInt(me.accent.slice(i, i + 2), 16) / 255) * 0.8 + 0.3) : [0.86, 0.95, 1.1];
+  sky.style.height = hy + 'px'; Page.resize(() => (sky.style.height = hy + 'px'));
+  Page.frame((t, dt) => {
+    start = Page.calm ? 1 : Math.min(1, start + dt / 1.6); let from, to, f; if (pin && Math.abs(scrollY - pin.y) > 40) { pin = null; jump = null; typing = false; } if (jump && !pin && Math.abs(scrollY - jump.to * step) > 60) jump = null;
+    if (jump) { jump.t += dt / (Page.calm ? 0.01 : 1.5 + line(jump.to).length * 0.02); ({ from, to } = jump); f = clamp(jump.t); if (f >= 1) { jump = null; if (!pin) Page.y = to * step; } }
+    else if (pin) { from = to = pin.i; f = 1; } else { const at = Page.settle(clamp(Page.y / step, 0, N - 1)); from = Math.min(N - 2, Math.floor(at + 1e-4)); to = from + 1; f = clamp(at - from); if (Math.abs(scrollY - Page.y) > 30 && typing && document.activeElement !== q) typing = false; }
+    cur = f > 0.5 || from < 0 ? to : from; const still = from === to, down = still ? 0 : ease(f / 0.4), up = still ? 1 : 1 - Math.pow(1 - clamp((f - 0.5) / 0.5), 3), o = items[f < 0.45 && from >= 0 && !still ? from : to], rise = 1 - Math.pow(1 - start, 3), here = (f < 0.45 && !still ? (from < 0 ? 0 : 1 - down) : up) * rise, sink = (1 - here) * (o.fit.tall + 20);
+    items.forEach((x, i) => { const v = still ? (i === to ? 1 : 0) : i === from ? 1 - ease(f / 0.2) : i === to ? clamp((f - 0.56) / 0.44) : 0; show(x, start < 1 && i === 0 && from === 0 ? Math.min(v, clamp(start * 2 - 0.8)) : v, i === to || (i === 0 && start < 1)); const on = x === o && here > 0.004; if (on !== x.up) { x.big.style.visibility = on ? 'visible' : 'hidden'; x.up = on; } });
+    o.big.style.transform = `translate3d(0,${sink.toFixed(1)}px,0)`; o.big.style.opacity = clamp(here * 1.5).toFixed(3);
+    if (!typing) { const g = f > 0.1 || from < 0 ? to : from, s = line(g), txt = g === from || still ? s : s.slice(0, Math.round(s.length * ease((f - 0.1) / 0.4))); if (q.value !== txt) q.value = txt; }
+    const want = (still || (!jump && (f < 0.01 || f > 0.99)) ? 0 : clamp(1 - Math.abs(f - 0.54) / 0.2)) + (typing ? 0.22 : 0); flare = lerp(flare, want, Page.calm ? 1 : 1 - Math.exp(-dt * 10)); box.style.setProperty('--on', flare.toFixed(3)); offer(cur >= N ? 0 : cur);
+    if (gl) { const { g, p, u } = gl; g.useProgram(p); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, o.tex); g.uniform1i(u.a, 0); g.uniform2f(u.s, W, H); g.uniform1f(u.h, hy); g.uniform1f(u.on, flare + (1 - rise) * 0.8); g.uniform1f(u.sink, sink); g.uniform1f(u.name, clamp(here * 1.6)); g.uniform1f(u.t, Page.calm ? 0 : t % 600); g.uniform1f(u.dpr, D); g.uniform3f(u.tint, ...tint); g.drawArrays(g.TRIANGLES, 0, 3); }
+  });
+});
+</script>
+</body>
+</html>

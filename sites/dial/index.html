@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dial</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dfe0dc">
+<style>
+/* Dial. A working life printed around one large dial, like the stations on an old radio.
+   Scrolling, or turning it by hand, brings each one to the line. Grey, black, and one orange line. */
+@font-face{font-family:Barlow;src:url(../../fonts/barlow-400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(../../fonts/barlow-500.woff2);font-weight:500;font-display:swap}
+:root{--ground:#dfe0dc;--ink:#1c1c1a;--soft:#5d5e59;--accent:#e8500f;--m:clamp(22px,3.6vw,56px);color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+p,li,dd,b,a,h2{overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;background:var(--ground)}
+body{color:var(--ink);font:400 18px/1.5 Barlow,"DIN Alternate",Helvetica,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;height:100lvh;display:block}
+main{position:relative;pointer-events:none}main a{pointer-events:auto}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:#1c1c1a80}
+a:hover{text-decoration-color:currentColor}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.year{position:fixed;left:var(--m);top:50svh;font-size:clamp(84px,13.2vw,230px);line-height:1.2;height:1.2em;margin-top:-.6em;overflow:hidden;display:flex;letter-spacing:-.045em;font-variant-numeric:tabular-nums;opacity:0;-webkit-mask-image:linear-gradient(#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(#0000,#000 14%,#000 86%,#0000)}
+.year span{display:block;white-space:pre;height:max-content;will-change:transform}
+section{height:calc(120svh + var(--more,0px));position:relative}
+section:last-child{height:calc(100svh + var(--more,0px))}
+.t{position:fixed;inset:0 0 auto;height:100svh;display:flex;flex-direction:column;justify-content:center;margin-left:var(--at,66vw);padding-right:var(--m)}
+h1{font-weight:400;font-size:min(clamp(60px,8.6vw,150px),calc(72vw / var(--long,7)));line-height:.92;letter-spacing:-.04em;margin-left:-.05em}
+h1 span{display:block}
+.first .t{width:46vw!important}
+.first .t,.whole .t{margin-left:0;padding:var(--m);justify-content:space-between;width:min(40vw,560px)}
+.whole .t{justify-content:center}
+.lede{font-size:clamp(21px,1.75vw,26px);line-height:1.35;max-width:19em;text-wrap:balance}
+.role{color:var(--soft);margin-top:12px;max-width:24em}
+.when{color:var(--soft);margin-bottom:10px}
+h2{font-weight:400;font-size:clamp(30px,2.7vw,42px);line-height:1.06;letter-spacing:-.022em;margin-bottom:14px;text-wrap:balance}
+.t>p,.t>ul{max-width:27em;text-wrap:pretty}
+ul{list-style:none;margin-top:18px}
+li{padding:8px 0;border-top:1px solid #1c1c1a2b;line-height:1.35}
+.whole li{padding:15px 0}.whole b{display:block;font-weight:500;font-size:21px}.whole li span{color:var(--soft)}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:20px}
+@media(max-width:820px){
+ body{font-size:17px}
+ .year{display:none}
+ .t,.whole .t{margin-left:0;padding:55svh 22px 22px;width:auto;height:auto;min-height:100svh;justify-content:flex-start}
+ .first .t{width:auto!important;padding:22px;height:100svh;justify-content:flex-end;gap:18px}h1{font-size:min(19.5vw,calc(168vw / var(--long,7)))}
+ .whole .t{padding-top:58svh}.whole li{padding:9px 0}.role{margin-top:6px}ul{margin-top:12px}h2{font-size:31px;margin-bottom:10px}
+}
+@media print{canvas,.year{display:none}section,.t{height:auto!important;min-height:0!important;position:static;opacity:1!important;display:block;margin:0!important;padding:8px 0!important;width:auto!important}h1{font-size:36px}h1 span{display:inline}h1 span+span::before{content:" "}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="year" id="year" aria-hidden="true"></div>
+<main id="main"></main>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+Page.start(me => {
+  const { h, $, link, clamp, lerp, ease } = Page, main = $('#main'), RAD = Math.PI / 180, rest = me.links.filter(l => l.url !== me.ask.url);
+  const sec = (cls, ...kids) => h('section', { class: cls }, h('div', { class: 't' }, kids));
+  main.append(
+    sec('first', h('h1', { 'aria-label': me.name }, me.words.map(w => h('span', { 'aria-hidden': 'true' }, w))), h('div', {}, h('p', { class: 'lede' }, me.hello), h('p', { class: 'role' }, [me.role, me.place].filter(Boolean).join('. ').replace('.. ', '. ')))),
+    ...me.stops.map(o => sec('', h('p', { class: 'when' }, [o.where, o.when].filter(Boolean).join(', ')), h('h2', {}, o.title), o.say && h('p', {}, o.say), o.wins.length > 0 && h('ul', {}, o.wins.map(w => h('li', {}, w))), o.url && h('p', { class: 'role' }, link(o.url, 'See more')))),
+    me.made.length ? sec('whole', h('h2', {}, 'Made on the side'), h('ul', {}, me.made.map(o => h('li', {}, h('b', {}, link(o.url, o.name)), h('span', {}, o.say))))) : '',
+    sec('whole', h('h2', {}, me.ask.line), h('nav', {}, me.ask.url && link(me.ask.url, me.ask.label), rest.map(l => link(l.url, l.label)))));
+  const secs = [...main.children], N = me.stops.length;
+
+  // the scale. Like a radio dial it is not even: it opens up where there is more to find.
+  const thisYear = new Date().getFullYear(), known = me.stops.filter(o => o.span).map(o => o.span.from), y0 = Math.floor(Math.min(...known, thisYear - 1)), y1 = Math.max(thisYear + 1, ...known.map(v => Math.ceil(v)));
+  let prev = null; const pins = me.stops.map((o, i) => { let y = o.span ? o.span.from : prev === null ? y0 : prev + 0.4; if (prev !== null && y < prev + 0.1) y = prev + 0.1; prev = y; return y; });
+  const raw = pins.map(() => 0), even = 300 / Math.max(3, y1 - y0), gap = clamp(300 / (N + 2), 9, 19); raw.forEach((_, i) => { raw[i] = i ? raw[i - 1] + Math.max(gap, (pins[i] - pins[i - 1]) * even * 0.8) : (pins[0] - y0) * even; });
+  const tail = N ? raw[N - 1] + Math.max(gap, (y1 - pins[N - 1]) * even) : 300, fit = Math.min(1.4, 318 / tail), knots = [[y0, 0], ...pins.map((y, i) => [y, raw[i] * fit]), [y1 + 0.001, tail * fit]].filter((k, i, a) => !i || k[0] > a[i - 1][0]);
+  const ang = y => { let i = 1; while (i < knots.length - 1 && y > knots[i][0]) i++; const [a, b] = [knots[i - 1], knots[i]]; return a[1] + ((y - a[0]) / (b[0] - a[0])) * (b[1] - a[1]); };
+  const year = d => { let i = 1; while (i < knots.length - 1 && d > knots[i][1]) i++; const [a, b] = [knots[i - 1], knots[i]]; return a[0] + ((d - a[1]) / Math.max(0.001, b[1] - a[1])) * (b[0] - a[0]); };
+  const ticks = []; for (let y = y0; y <= y1; y++) for (let m = 0; m < (y === y1 ? 1 : 12); m++) ticks.push({ a: ang(y + m / 12), y: m ? 0 : y, big: m === 0, mid: m === 6 });
+  const names = me.stops.map((o, i) => ({ a: ang(pins[i]), n: o.pin, own: o.pin === o.title }));
+
+  const col = Array.from({ length: 4 }, () => h('span', {}, '0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0')); $('#year').append(...col);
+  const c = $('#c'); let G, W, H, small, wide = 1; Page.resize(() => { G = Page.canvas(c); W = G.w; H = innerHeight; small = innerWidth <= 820; secs.forEach((e, n) => { const t = e.firstChild; t.style.paddingTop = ''; e.base = H * 0.52; if (!small || !n) return; if (n <= N) { const z = t.lastElementChild; e.base = clamp(H - (z.offsetTop + z.offsetHeight - t.firstElementChild.offsetTop) - 46, H * 0.4, H * 0.52); t.style.paddingTop = e.base + 23 + 'px'; } e.tall = clamp((t.offsetHeight - H - 8) / 60); }); if (!small) document.documentElement.style.setProperty('--at', Math.min(W * 0.67, W - 350) + 'px'); G.g.font = '500 100px Barlow,sans-serif'; wide = Math.max(1, ...names.map(q => G.g.measureText(q.n).width)); });
+
+  // turning it by hand is scrolling by another name
+  let grab = null, spinY = 0; c.style.touchAction = 'pan-y'; c.style.cursor = 'grab';
+  c.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; grab = { y: e.clientY, s: scrollY }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+  c.addEventListener('pointermove', e => { if (grab) scrollTo(0, grab.s - (e.clientY - grab.y) * 2.6); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { grab = null; c.style.cursor = 'grab'; });
+
+  const place = Page.hold(secs), last = secs.length - 1, aims = secs.map((_, i) => (i === 0 ? 0 : i <= N ? names[i - 1].a : N ? names[N - 1].a : 0)); let turn = 0;
+  Page.frame((t, dt) => {
+    place();
+    let i = 0; while (i < last && Page.y >= secs[i + 1].offsetTop) i++; const f = i < last ? clamp((Page.y - secs[i].offsetTop) / secs[i].offsetHeight) : 0, k = Page.settle(ease((f - 0.3) / 0.62)), pos = i + k, j = Math.min(last, i + 1);
+    secs.forEach((e, n) => { const d = Math.abs(pos - n), v = 1 - clamp((d - 0.1) / 0.3), q = e.firstChild; q.style.opacity = v.toFixed(3); q.style.pointerEvents = v > 0.5 ? '' : 'none'; });
+    c.style.opacity = small ? 1 - 0.88 * lerp(secs[i].tall || 0, secs[j].tall || 0, ease((k - 0.2) / 0.5)) : 1; // a long story gets the paper to itself
+    const want = lerp(aims[i], aims[j], k); turn = Page.calm ? want : lerp(turn, want, 1 - Math.exp(-dt * 13)); // a little weight
+    const zoom = N ? clamp(Math.min(pos, N + 1 - pos)) : 0, z = ease(zoom), { g } = G; g.clearRect(0, 0, W, G.h);
+    const R0 = small ? Math.min(W * 0.385, H * 0.22) : Math.min(H * 0.43, W * 0.29), R1 = small ? W * 1.02 : Math.min(H * 0.98, W * 0.6), R = lerp(R0, R1, z), cx = small ? lerp(W * 0.5, W * 0.9 - R1, z) : lerp(W * 0.965 - R0, Math.min(W * 0.67, W - 350) - 52 - R1, z), cy = small ? lerp(H * 0.275, H * 0.28, z) : H * 0.5;
+    const rot = lerp(-90 + (Page.calm ? 0 : Math.sin(t * 0.12) * 2), -turn, z); // at rest the scale starts at the top; close up, the line is at three o'clock
+    const at = (a, r) => { const q = (a + rot) * RAD; return [cx + Math.cos(q) * r, cy + Math.sin(q) * r]; }, off = a => { const [x, y] = at(a, R); return x < -60 || y < -60 || y > H + 60 || x > W + 60; }, u = R / (small ? 400 : 800);
+    if (small && z > 0.02) { g.save(); g.beginPath(); g.rect(0, 0, W, lerp(G.h, lerp(secs[i].base, secs[j].base, k), z)); g.clip(); }
+    g.strokeStyle = g.fillStyle = '#1c1c1a'; g.lineCap = 'butt'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.lineWidth = 1; g.globalAlpha = 0.9; g.stroke();
+    for (const weight of [0, 1, 2]) { g.beginPath(); for (const q of ticks) { if ((q.big ? 2 : q.mid ? 1 : 0) !== weight || off(q.a)) continue; const L = [13, 20, 34][weight] * lerp(0.72, 1, z) * (small ? 0.72 : 1), [a, b] = at(q.a, R), [x, y] = at(q.a, R - L); g.moveTo(a, b); g.lineTo(x, y); } g.lineWidth = [1, 1.2, 2][weight]; g.globalAlpha = [0.6, 0.8, 1][weight]; g.stroke(); }
+    const text = (s, a, r, size, w, align, alpha) => { if (off(a)) return; const [x, y] = at(a, r), q = (((a + rot) % 360) + 540) % 360 - 180, flip = Math.abs(q) > 90; g.save(); g.translate(x, y); g.rotate((q + (flip ? 180 : 0)) * RAD); g.font = `${w} ${size}px Barlow,sans-serif`; g.textAlign = flip ? (align === 'right' ? 'left' : 'right') : align; g.textBaseline = 'middle'; g.globalAlpha = alpha; g.fillText(s, 0, size * 0.04); g.restore(); };
+    const step = Math.ceil((lerp(15, 17, z) * 1.5) / Math.max(1, (even * fit * RAD) * R)); for (const q of ticks) if (q.y && (q.y - y0) % step === 0) text(q.y, q.a, R + (small ? 9 : 14), small ? 13 : lerp(14, 17, z), 400, 'left', 0.72 * (z > 0.5 ? clamp((Math.abs(q.a - turn) - 1.2) / 1.4) : 1));
+    const base = Math.min(small ? 21 : 30, (R1 * (small ? 0.6 : 0.42)) / (wide / 100)), size = lerp(Math.min(small ? 12 : 17, (R0 * 0.62) / (wide / 100)), base, z), inR = R - (small ? lerp(36, 40, z) : lerp(44, 62, z));
+    names.forEach((q, n) => { const near = 1 - clamp(Math.abs(q.a - turn) / 5), a = lerp(0.9, q.own && !small ? 0.3 - near * 0.3 : 0.3 + near * 0.7, z); text(q.n, q.a, inR, size, 500, 'right', a); });
+    if (z > 0) { g.globalAlpha = z; g.strokeStyle = me.accent || '#e8500f'; g.lineWidth = small ? 2 : 2.5; g.beginPath(); const x1 = small ? cx + R - 34 : cx + R - 46; g.moveTo(x1, cy); g.lineTo(lerp(x1, small ? W : cx + R + 40, z), cy); g.stroke(); } else if (!small || true) { /* the whole dial needs no line */ }
+    if (small && z > 0.02) { g.restore(); g.globalAlpha = z * 0.25; g.fillStyle = '#1c1c1a'; g.fillRect(22, lerp(secs[i].base, secs[j].base, k), W - 44, 1); }
+    g.globalAlpha = 1;
+    const box = $('#year'); box.style.opacity = ease((z - 0.55) / 0.45).toFixed(3); const v = Math.max(0, year(turn) + 0.0005), roll = Page.calm ? 0 : ease((v % 1 - 0.8) / 0.2), whole = Math.floor(v); for (let d = 0; d < 4; d++) { const p = 10 ** (3 - d), carry = whole % p === p - 1 ? roll : 0; col[d].style.transform = `translateY(${-1.2 * ((Math.floor(whole / p) % 10) + carry)}em)`; }
+  });
+});
+</script>
+</body>
+</html>

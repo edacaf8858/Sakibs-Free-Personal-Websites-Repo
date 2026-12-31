@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pick a Door</title>
+<meta name="description" content="Personal websites, free to take. Pick a design, give your AI one message and your CV, paste its answer. That is your website.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1f1ee">
+<meta property="og:title" content="Pick a Door, free personal websites">
+<meta property="og:description" content="Pick a design, give your AI one message and your CV, paste its answer. That is your website.">
+<meta property="og:image" content="https://edacaf8858.github.io/Sakibs-Free-Personal-Websites-Repo/thumbs/share.jpg">
+<meta property="og:url" content="https://edacaf8858.github.io/Sakibs-Free-Personal-Websites-Repo/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* A white wall with plain doors. They stand a little open, and open further as the hand comes near. */
+@font-face{font-family:Host;src:url(fonts/host.woff2);font-weight:300 800;font-display:swap}
+:root{--wall:#f1f1ee;--leaf:#fbfbf9;--ink:#161615;--soft:#5e5e5a;--line:#16161526;--m:clamp(20px,3.6vw,56px);--g:clamp(16px,3.4vw,54px);color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--wall);scroll-behavior:smooth}
+body{color:var(--ink);font:400 18px/1.5 Host,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em;text-decoration-color:#16161570}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.wrap{max-width:1560px;margin:0 auto;padding:0 var(--m)}
+h1,h2,h3{font-weight:400;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:clamp(38px,4.6vw,72px);line-height:1;letter-spacing:-.045em}
+h3{font-size:23px;line-height:1.25;letter-spacing:-.02em}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25rem);gap:40px;align-items:end;padding-top:clamp(26px,5.4svh,60px);padding-bottom:clamp(30px,6svh,64px)}
+h1{font-size:clamp(64px,9.6vw,158px);line-height:.86;letter-spacing:-.06em;margin-left:-.05em}
+.hero p{text-wrap:pretty}
+/* the wall */
+.wall{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:var(--g);position:relative;align-items:start}
+.house{appearance:none;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:block;width:100%;position:relative;text-decoration:none;padding-bottom:clamp(44px,8svh,84px)}
+.way{display:block;position:relative;aspect-ratio:1/1.96;overflow:hidden;perspective:900px;perspective-origin:50% 45%;background:#dcdcd8;box-shadow:0 0 0 1px var(--line)}
+.way img{position:absolute;right:0;top:0;width:130.77%;max-width:none;height:100%;display:block;transform:translateX(calc((1 - min(1,var(--o,0)))*118% + 4%))} /* the picture waits a little to the side, where the door leaves room for it */
+.way::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0009,#0000 60%);opacity:calc(.75 - var(--o,0)*.75);pointer-events:none}
+.leaf{position:absolute;inset:0;z-index:1;transform-origin:0 50%;transform:rotateY(calc(var(--o,0)*88deg));background:linear-gradient(90deg,#e9e9e5,var(--leaf) 12%);will-change:transform}
+.leaf::before{content:"";position:absolute;right:9%;top:51%;width:3px;height:34px;border-radius:2px;background:var(--ink)}
+.leaf::after{content:"";position:absolute;inset:0;background:#3a3a34;opacity:calc(var(--o,0)*.34)}
+.name{display:block;border-top:1px solid var(--ink);margin:0 calc(var(--g)/-2);padding:13px calc(var(--g)/2) 0;font-size:20px;letter-spacing:-.015em;line-height:1.3}
+.house:nth-child(5n+1) .name{margin-left:calc(var(--m)*-1);padding-left:var(--m)}.house:nth-child(5n) .name{margin-right:calc(var(--m)*-1);padding-right:var(--m)}
+.house small{display:block;font-size:16px;line-height:1.4;color:var(--soft);margin-top:3px;text-wrap:balance}
+/* make one */
+#yours{border-top:1px solid var(--ink);padding-top:clamp(40px,8svh,90px)}
+#yours>p{max-width:34em;margin-top:18px;font-size:20px;line-height:1.42;text-wrap:pretty}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);gap:clamp(40px,8vw,130px);margin-top:54px;align-items:start}
+.three{list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px var(--g);margin-top:clamp(34px,6svh,64px)}
+.three li{counter-increment:n;border-top:1px solid var(--ink);padding-top:14px}.three li::before{content:counter(n);display:block;font-size:clamp(64px,7vw,112px);line-height:1;font-weight:300;letter-spacing:-.05em;margin-bottom:22px}
+.three p{color:var(--soft);margin-top:8px;max-width:24em;text-wrap:pretty}.three .ais{display:flex;flex-wrap:wrap;gap:8px;color:var(--ink);margin-top:18px;max-width:none}.ais a{padding:11px 16px;border:1px solid var(--ink);text-decoration:none;font-weight:500;line-height:1.3}.ais a:hover{background:#fff}
+#answer{min-height:52px;height:52px;max-height:52px;margin-top:12px;field-sizing:fixed;resize:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.three li::before{color:#a9a9a3;transition:color .3s}.three li.now::before{color:var(--ink)}#sent{font-size:20px}
+.or{font-size:clamp(28px,3vw,44px);letter-spacing:-.04em;line-height:1.05;margin-top:clamp(70px,13svh,140px)}.or+.hint{max-width:34em;margin-top:12px}
+#start{margin-top:0}#start .hint{margin-top:8px}.old{display:inline;margin:0;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em;cursor:pointer}
+#form{margin-top:20px}
+label{display:block;margin:22px 0 6px;font-weight:500}label small{font-weight:400;color:var(--soft);font-size:16px}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #1616154d;border-radius:0;padding:11px 13px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+textarea{min-height:92px;resize:vertical;line-height:1.45;field-sizing:content;max-height:420px}#cv{min-height:150px}
+input[type=color]{width:72px;height:44px;padding:4px}
+::placeholder{color:#76766f;opacity:1}
+.drop{border:1px dashed #16161580;padding:40px 24px;text-align:center;font-weight:400;cursor:pointer;margin-top:18px;transition:background .2s}.drop:hover,.drop.on{background:#fff}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.hint,.over{color:var(--soft);font-size:16px}.over:empty{display:none}.hero .over{margin-top:14px}.over+.card{margin-top:26px}.card>.hint{margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.btn{appearance:none;font:inherit;font-weight:500;cursor:pointer;background:var(--ink);color:#fff;border:1px solid var(--ink);padding:12px 20px;line-height:1.3;text-decoration:none;box-shadow:none!important}.btn:hover{background:#3a3a36}.btn.b{background:none;color:inherit}.btn.b:hover{background:#fff}.btn:disabled{opacity:.5;cursor:default}
+.msg{min-height:1.5em;margin-top:12px}.msg.bad{color:#a3281a}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 20px}
+details{border-top:1px solid var(--line);margin-top:28px;padding-top:16px}summary{cursor:pointer;font-weight:500;font-size:20px;letter-spacing:-.015em}
+.item{padding:4px 0 24px;border-bottom:1px solid var(--line)}.tools{display:flex;gap:20px;margin-top:12px}
+.tools button,.over button,.add{appearance:none;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em;padding:6px 0}.over button{color:var(--ink);font-weight:500;margin-right:14px}.add{margin-top:14px;font-weight:500}
+.side{position:sticky;top:28px}.side label{margin-top:0}.side .acts{gap:8px}.side .btn{padding:11px 14px}
+.phone{margin-top:18px;border:1px solid var(--ink);overflow:hidden;height:min(640px,calc(100svh - 270px));min-height:430px;background:#fff}
+.phone iframe{border:0;width:130%;height:130%;transform:scale(.76923);transform-origin:0 0;display:block}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px var(--g);margin-top:40px}.how p{margin-top:8px;color:var(--soft);text-wrap:pretty}
+#later{padding-top:clamp(90px,16svh,170px)}
+footer{margin-top:clamp(80px,14svh,150px);padding:26px 0 40px;border-top:1px solid var(--ink);color:var(--soft)}footer p{max-width:44em}
+/* inside a door */
+dialog{outline:0;border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--wall);color:inherit}dialog[open]{display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:8px 18px;padding:0 var(--m);min-height:60px;border-bottom:1px solid var(--ink)}
+.bar h3{font-size:18px;letter-spacing:-.01em;margin-right:auto}.bar button{appearance:none;background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:10px 0;min-width:28px}.bar button:hover{text-decoration:underline;text-underline-offset:.26em}.bar .s{font-weight:500}
+.bar select{width:auto;border:0;background:none;padding:8px 0;color:var(--soft)}
+#visit iframe{flex:1;border:0;width:100%;min-height:0;background:#fff}.bar [hidden]{display:none}
+.tip{order:3;padding:13px var(--m) calc(13px + env(safe-area-inset-bottom));border-top:1px solid var(--ink);font-size:16px;line-height:1.4}.tip:empty{display:none}.tip.bad{color:#a3281a}
+@media(max-width:860px){
+ body{font-size:17px}.hero{grid-template-columns:1fr;gap:26px;padding-top:28px;padding-bottom:44px}h1{font-size:19.5vw}
+ .wall{grid-template-columns:1fr 1fr;--g:20px}.house{padding-bottom:40px}.house:nth-child(n) .name{margin:0 -10px;padding:11px 10px 0}.house:nth-child(odd) .name{margin-left:calc(var(--m)*-1);padding-left:var(--m)}.house:nth-child(even) .name{margin-right:calc(var(--m)*-1);padding-right:var(--m)}
+ .desk{grid-template-columns:1fr;gap:60px}.side{position:static}.phone{height:600px}.how{grid-template-columns:1fr}
+ .bar{gap:4px 14px;padding:0 14px}.three{grid-template-columns:1fr;gap:44px}.three li::before{margin-bottom:10px}.bar .w{display:none}.own .bar{justify-content:space-between}.bar h3{display:none}.bar select{margin-right:auto;max-width:42vw}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body data-first="relief">
+<header class="hero wrap"><h1>Pick a door</h1><div><p>Thirty personal websites, free to take. Pick the one you like, and your AI fills in the words from your CV.</p><div class="acts"><a class="btn" href="#yours">Make yours</a></div><p class="over" role="status"></p></div></header>
+<div class="wrap"><div class="wall" id="wall"></div></div>
+
+<section id="yours" class="wrap">
+  <h2 id="make">Make yours</h2>
+  <ol class="three" id="steps">
+    <li class="now"><h3>Copy the message</h3><p>It tells your AI what to do. You do not need to read it.</p><div class="acts"><button class="btn" data-copy>Copy the message</button></div></li>
+    <li><h3>Send it to your AI</h3><p>Open one, paste the message, add your CV and send. No CV? Just tell it about yourself.</p><p class="ais"><a data-ai="https://chatgpt.com/?q=" data-to="https://chatgpt.com/" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a><a data-ai href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a><a data-ai="https://claude.ai/new?q=" data-to="https://claude.ai/new" href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a><a data-ai href="https://www.meta.ai/" target="_blank" rel="noopener">Meta AI</a></p></li>
+    <li id="paste"><h3>Paste its answer here</h3><p>Copy what your AI wrote, come back to this page and press the button. Your website opens.</p><div class="acts"><button class="btn" id="put">Paste the answer</button></div><label class="sr" for="answer">The answer from your AI</label><textarea id="answer" placeholder="Or paste it in this box"></textarea></li>
+  </ol>
+  <p class="msg" id="sent" role="status"></p>
+
+  <h3 class="or">Change it by hand</h3>
+  <p class="hint">Your words land in these boxes after you paste. You can also fill them in yourself, no AI needed.</p>
+  <div class="desk">
+    <div>
+      <details id="start"><summary>Put your CV inside the message</summary>
+        <p class="hint">For an AI that cannot open files. Your CV is read here, on your device.</p>
+        <label class="drop" id="drop"><span id="dropSay">Drop your CV here, or tap to choose it<br><small class="hint">PDF, Word or plain text</small></span><input type="file" id="file" accept=".pdf,.docx,.txt,.md,.html,.js,.json"></label>
+        <label for="cv">Or a few lines <small>(what you do, where you have been, one small true thing)</small></label>
+        <textarea id="cv" placeholder="What I do now. Where I have worked and studied. What I have made."></textarea>
+        <div class="acts"><button class="btn" id="ask" hidden>Let Claude write it</button><button class="btn b" data-copy="msg">Copy the message</button></div>
+      </details>
+      <p class="msg" id="msg" role="status"></p>
+      <p class="over"></p>
+      <form class="card" id="form" autocomplete="off"></form>
+      <p class="hint" style="margin-top:36px">Have a file you downloaded here before? <label for="file" class="old">Open it</label> and carry on.</p>
+    </div>
+    <div class="side">
+      <label for="pick">Your design</label><select id="pick"></select>
+      <div class="phone"><iframe id="live" title="Your site, live" loading="lazy"></iframe></div>
+      <div class="acts"><button class="btn" id="share">Copy my link</button><button class="btn b" id="take">Download</button><button class="btn b" id="big">Full size</button></div>
+      <p class="msg" id="took" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section id="later" class="wrap"><h2>Afterwards</h2><div class="how">
+  <div><h3>Share the link</h3><p>Your words live inside the link itself. There is no account, nothing is kept on a server and nothing to pay. Anyone who has the link can read it.</p></div>
+  <div><h3>Get your own address</h3><p>Press Download for one file with everything inside. Upload it to GitHub Pages, Netlify, Vercel or any web host.</p></div>
+  <div><h3>Change it for almost nothing</h3><p>Edit the boxes here, or tell your AI what to change. It only ever writes your words, never the website, so it uses very few tokens.</p></div>
+</div></section>
+<div class="wrap"><footer><p>Free for everyone, MIT licence. A New Year's gift from Sakib Mahmud.</p></footer></div>
+
+<dialog id="visit" aria-labelledby="vname"><div class="bar"><button id="out">Back</button><h3 id="vname"></h3><button class="x" id="prev" aria-label="Previous design">←</button><button class="x" id="next" aria-label="Next design">→</button><button class="s" id="mine">Make it mine</button></div></dialog>
+
+<script src="me.js"></script>
+<script src="doors.js"></script>
+<script src="link.js"></script>
+<script>
+{
+  const wall = document.getElementById('wall'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches;
+  wall.innerHTML = DOORS.map((d, i) => `<button class="house" type="button" data-door="${d.id}"><span class="way"><img src="thumbs/${d.id}.webp" alt="" width="680" height="1019"${i > 9 ? ' loading="lazy"' : ''}><span class="leaf"></span></span><span class="name">${d.name}<small>${d.say}</small></span></button>`).join('');
+  const doors = [...wall.children].map(e => ({ e, way: e.querySelector('.way'), o: 0, v: 0, x: 0, y: 0, w: 1 })), mouse = { x: 0, y: 0, on: false }; let last = 0;
+  const place = () => doors.forEach(d => { const r = d.way.getBoundingClientRect(); d.x = r.left + r.width / 2; d.y = r.top + scrollY + r.height / 2; d.w = r.width || 1; d.h = r.height || 1; }); addEventListener('resize', place); addEventListener('load', place); document.fonts?.ready.then(place); place();
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; } }, { passive: true }); document.documentElement.addEventListener('mouseleave', () => (mouse.on = false));
+  const swing = now => { // a small spring for each door
+    const dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
+    if (!document.getElementById('visit').open) doors.forEach((d, i) => {
+      if (d.y < scrollY - d.h || d.y > scrollY + innerHeight + d.h) return; d.t0 = d.t0 || now;
+      const dx = Math.max(0, Math.abs(mouse.x - d.x) - d.w / 2), dy = Math.max(0, Math.abs(mouse.y + scrollY - d.y) - d.h / 2), near = mouse.on ? Math.exp(-((dx * dx) / (d.w * d.w * 1.1) + (dy * dy) / (d.h * d.h * 0.1))) : 0;
+      const want = d.e.classList.contains('open') || d.e.matches(':focus-visible') ? 1 : now - d.t0 < 200 + (i % 5) * 90 ? 0 : 0.95 + 0.05 * near; if (calm) d.o = want; else { d.v += ((want - d.o) * 70 - d.v * 14) * dt; d.o += d.v * dt; }
+      const s = Math.min(1.02, Math.max(0, d.o)).toFixed(4); if (s !== d.s) d.way.style.setProperty('--o', (d.s = s));
+    });
+    requestAnimationFrame(swing);
+  };
+  requestAnimationFrame(swing);
+}
+</script>
+<script src="studio.js"></script>
+</body>
+</html>

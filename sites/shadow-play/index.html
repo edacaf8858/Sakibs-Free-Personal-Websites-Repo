@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shadow play</title>
+<!-- White blocks, one light. As you scroll the light moves, and for a moment the shadows make sense. -->
+<style>
+@font-face{font-family:Jost;src:url(../../fonts/jost-400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Jost;src:url(../../fonts/jost-600.woff2);font-weight:600;font-display:swap}
+:root{--accent:#ff5b4a;--ink:#26282f;--wall:#e8eef2;--floor:#f4f8fa;--sh:#b4c2ce;--kit-bg:#fff;--kit-ink:#26282f;--kit-font:Jost,sans-serif;--kit-size:16px;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#e8eef2}
+main{overflow-x:clip}body{margin:0;color:var(--ink);background:var(--wall);font:400 20px/1.45 Jost,Futura,sans-serif;overflow-x:clip}
+header{height:100vh;height:100svh;position:relative;padding:0 max(24px,8vw);display:flex;flex-direction:column;justify-content:center}
+h1{font:600 100px/.9 Jost,Futura,sans-serif;letter-spacing:-.045em;margin:0;color:#fff;white-space:nowrap}
+h1 span{text-shadow:var(--cast)}
+header p{font-size:clamp(21px,2.3vw,28px);line-height:1.32;max-width:21em;margin:clamp(34px,8vh,76px) 0 0;text-wrap:balance}
+section{min-height:118vh;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative}
+.scene{position:relative;width:100%;height:min(58vh,560px)}
+.scene::before{content:"";position:absolute;inset:78% 0 0;background:linear-gradient(var(--floor),var(--wall))}
+.pic{appearance:none;border:0;background:none;padding:0;cursor:pointer;position:absolute;left:50%;top:4%;height:84%;aspect-ratio:3/2.4;transform:translateX(-50%);border-radius:8px}
+.pic svg,.solid{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cast{fill:var(--sh);stroke:none;transition:fill .5s}.cast .ln{fill:none;stroke:var(--sh);transition:stroke .5s}.got .cast{fill:var(--accent)}.got .cast .ln{stroke:var(--accent)}
+.solid{pointer-events:none}
+.tx{position:relative;z-index:1;width:min(560px,calc(100vw - 48px));padding-top:26px}
+.tx h2{font:600 clamp(30px,3.7vw,46px)/1.04 Jost,Futura,sans-serif;letter-spacing:-.03em;margin:3px 0 10px;overflow-wrap:break-word;text-wrap:balance}
+.tx p{margin:0 0 8px;text-wrap:pretty}.tx .when{font-size:18px;line-height:1.3;margin:0}
+.tx ul{list-style:none;margin:12px 0 0;padding:0}.tx li{padding:7px 0;border-top:1px solid #26282f2e;line-height:1.35}
+.tx a,footer p a{color:inherit;display:inline-block;padding:7px 0;text-underline-offset:4px;font-weight:600}
+footer{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:12vh 24px 0;position:relative;overflow:hidden}
+footer h2{font:600 clamp(34px,5.4vw,68px)/1 Jost,Futura,sans-serif;letter-spacing:-.035em;margin:0 auto 28px;max-width:14em;text-wrap:balance}
+footer a.go{align-self:center;background:var(--ink);color:#fff;text-decoration:none;padding:17px 30px;border-radius:40px;font-size:21px;line-height:1.1}
+footer p{margin:18px 0 0}footer p a{margin:0 11px}
+.shelf{margin:auto -24px 0;padding-top:56px;display:flex;justify-content:center;align-items:flex-end;gap:clamp(4px,1.6vw,26px);background:linear-gradient(#0000 calc(100% - 44px),var(--floor) 0)}.shelf svg{flex:0 1 104px;min-width:0;aspect-ratio:3/2.4;overflow:visible;margin-bottom:30px}
+</style>
+</head>
+<body>
+<header></header>
+<main></main>
+<footer></footer>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, s, $, seed, clamp, lerp, ramp, sound } = Kit, root = document.documentElement;
+
+  /* pictures in pieces, in a 300 by 240 box standing on its bottom edge. A number first means a line of that thickness. */
+  const wins = (x, y, w, hh, c, r, dx, dy) => Array.from({ length: c * r }, (_, i) => `M${x + (i % c) * dx} ${y + Math.floor(i / c) * dy}h${w}v${hh}h-${w}z`).join('');
+  const pics = {
+    boat: ['M46 186H254Q236 238 206 238H94Q64 238 46 186z', 'M157 26Q240 104 236 174H157z', 'M143 58Q86 116 80 174H143z'],
+    house: ['M26 134L150 34L274 134z', 'M58 142H242V240H178V178H122V240H58z', 'M206 34h30v56l-30-24z'],
+    towers: ['M24 110H98V240H24z' + wins(36, 122, 12, 14, 3, 5, 19, 23), 'M108 34H188V240H108z' + wins(121, 48, 12, 14, 3, 8, 21, 23), 'M198 82H276V240H198z' + wins(211, 96, 12, 14, 3, 6, 20, 23)],
+    school: ['M14 128H286V240H176V188Q150 160 124 188V240H14z' + wins(32, 146, 22, 26, 3, 1, 32, 0) + wins(204, 146, 22, 26, 2, 1, 36, 0), 'M104 120V78L150 46L196 78V120z' + 'M136 84h28v24h-28z', 'M146 40V4L190 15L153 27V40z'],
+    hospital: ['M16 104H284V240H172V186H128V240H16z' + wins(36, 124, 22, 26, 2, 2, 40, 44) + wins(202, 124, 22, 26, 2, 2, 40, 44), 'M98 12H202V96H98z' + 'M139 24V43H120V65H139V84H161V65H180V43H161V24z'],
+    laptop: ['M54 46Q54 34 66 34H234Q246 34 246 46V186H54z' + 'M72 52V168H228V52z', 'M20 194H280L262 232Q258 240 250 240H50Q42 240 38 232z', 'M112 86H188V98H112zM112 112H164V124H112z'],
+    book: ['M142 70C110 42 64 38 24 54V214C64 198 110 202 142 230z', 'M158 70C190 42 236 38 276 54V214C236 198 190 202 158 230z', 'M218 30h26v74l-13-14l-13 14z'],
+    flask: ['M116 14H184V30H172V84H128V30H116z', 'M122 92H178L244 200Q262 240 222 240H78Q38 240 56 200z' + 'M96 160Q120 146 150 160T204 160L186 130H114z', 'M208 60a15 15 0 1 0 .1 0zM232 22a10 10 0 1 0 .1 0z'],
+    rocket: ['M150 4C196 44 206 104 192 164H108C94 104 104 44 150 4z' + 'M150 66a21 21 0 1 0 .1 0z', 'M98 118C60 142 54 178 62 212L104 176z', 'M202 118C240 142 246 178 238 212L196 176z', 'M116 172H184Q180 220 150 240Q120 220 116 172z'],
+    bulb: ['M150 8C96 8 66 46 66 86C66 128 104 142 110 176H190C196 142 234 128 234 86C234 46 204 8 150 8z' + 'M136 176L128 96L150 118L172 96L164 176H156L161 122L150 134L139 122L144 176z', 'M112 184H188V202H112z', 'M120 210H180Q176 238 150 238Q124 238 120 210z'],
+    cup: ['M56 100H212V170Q212 240 142 240H126Q56 240 56 170z', [20, 'M214 122Q262 116 258 156Q254 192 208 188'], [13, 'M108 80C88 60 128 46 108 18'], [13, 'M162 80C142 60 182 46 162 18']],
+    note: ['M104 38L234 8V44L104 74z', 'M104 66h17v128h-17zM217 38h17v128h-17z', 'M80 170a35 27 0 1 0 .1 0zM193 142a35 27 0 1 0 .1 0z'],
+    camera: ['M24 84Q24 70 38 70H262Q276 70 276 84V226Q276 240 262 240H38Q24 240 24 226z' + 'M150 96a56 56 0 1 0 .1 0zM232 88h24v16h-24z', 'M104 62L118 36H182L196 62z', 'M150 122a30 30 0 1 0 .1 0z'],
+    heart: ['M151 238C40 160 20 110 32 72C46 28 120 22 151 76z', 'M150 238C260 160 280 110 268 72C254 28 180 22 150 76z'],
+  };
+  const words = [[/school|universit|college|degree|student|phd|class|teach/i, 'school'], [/hospital|nurs|doctor|clinic|patient|medic|health|care\b/i, 'hospital'], [/photo|camera|film|video/i, 'camera'], [/app\b|software|developer|web|code|data\b|digital|tech/i, 'laptop'], [/radio|music|song|band|podcast/i, 'note'], [/ship|ferry|harbou?r|boat|sail|coast|ocean/i, 'boat'], [/research|lab\b|chemi|biolog|scien/i, 'flask'], [/writ|book|newsletter|journal|editor|dispatch|library/i, 'book'], [/coffee|caf|kitchen|cook|bak|restaurant|cozy/i, 'cup'], [/couple|love|wedding|friend/i, 'heart'], [/bank|capital|financ|invest|consult|advis|account|deal|office|city/i, 'towers'], [/start|found|launch/i, 'rocket'], [/idea|design|invent|build/i, 'bulb'], [/home|born|grew|family/i, 'house']];
+  const used = {}, any = ['rocket', 'bulb', 'cup', 'boat', 'book', 'house', 'note', 'heart', 'laptop'];
+  const pick = (b, i) => { const t = [b.title, b.where, b.say].join(' '), hit = words.filter(w => w[0].test(t)).map(w => w[1]), k = [...hit, ...any.slice(i % 9), ...any].find(k => !used[k]) || hit[0] || any[i % 9]; used[k] = 1; return k; };
+  const shape = q => (Array.isArray(q) ? s('path', { class: 'ln', d: q[1], 'stroke-width': q[0], 'stroke-linecap': 'round' }) : s('path', { d: q, 'fill-rule': 'evenodd' }));
+
+  /* plain white solids, lit from the left */
+  const solids = [
+    w => [s('rect', { x: -w / 2, y: -w * 1.1, width: w, height: w * 1.1, fill: '#fff' }), s('path', { d: `M${w / 2} ${-w * 1.1}l${w * 0.24} ${-w * 0.16}v${w * 1.1}l${-w * 0.24} ${w * 0.16}z`, fill: '#cfd3d8' }), s('path', { d: `M${-w / 2} ${-w * 1.1}l${w * 0.24} ${-w * 0.16}h${w}l${-w * 0.24} ${w * 0.16}z`, fill: '#f0f2f4' })],
+    w => [s('path', { d: `M0 ${-w * 1.7}L${w * 0.62} 0Q0 ${w * 0.2} ${-w * 0.62} 0z`, fill: 'url(#round)' })],
+    w => [s('circle', { cy: -w * 0.56, r: w * 0.56, fill: 'url(#ball)' })],
+    w => [s('path', { d: `M${-w * 0.4} ${-w * 1.5}h${w * 0.8}V0Q0 ${w * 0.18} ${-w * 0.4} 0z`, fill: 'url(#round)' }), s('ellipse', { cy: -w * 1.5, rx: w * 0.4, ry: w * 0.11, fill: '#fafbfc' })],
+    w => [s('path', { d: `M${-w * 0.7} 0V${-w * 0.7}A${w * 0.7} ${w * 0.7} 0 0 1 ${w * 0.7} ${-w * 0.7}V0H${w * 0.3}V${-w * 0.7}A${w * 0.3} ${w * 0.3} 0 0 0 ${-w * 0.3} ${-w * 0.7}V0z`, fill: '#fff' }), s('path', { d: `M${w * 0.7} 0V${-w * 0.7}A${w * 0.7} ${w * 0.7} 0 0 0 0 ${-w * 1.4}l${w * 0.16} ${-w * 0.06}A${w * 0.7} ${w * 0.7} 0 0 1 ${w * 0.88} ${-w * 0.78}V${-w * 0.1}z`, fill: '#cfd3d8' })],
+  ];
+  document.body.append(s('svg', { width: 0, height: 0, style: { position: 'absolute' }, 'aria-hidden': 'true' }, s('defs', null, s('linearGradient', { id: 'round' }, s('stop', { offset: 0.25, 'stop-color': '#fff' }), s('stop', { offset: 1, 'stop-color': '#c4c9cf' })), s('radialGradient', { id: 'ball', cx: 0.34, cy: 0.3, r: 0.8 }, s('stop', { offset: 0.3, 'stop-color': '#fff' }), s('stop', { offset: 1, 'stop-color': '#bcc2c9' })))));
+
+  /* the words */
+  const names = [me.first, me.last].filter(Boolean).map(n => h('span', null, n));
+  $('header').append(h('h1', null, names.map(n => h('div', null, n))), h('p', null, me.hello || me.role)); names.forEach(n => Kit.fit(n, 0.8));
+  const stops = me.beats.map((b, i) => {
+    const R = seed(me.name + b.title), key = pick(b, i), parts = pics[key].map((q, k) => ({ g: s('g', null, shape(q)), fx: (R() < 0.5 ? -1 : 1) * (120 + R() * 170), fy: -30 - R() * 90, r: R() * 70 - 35, z: 0.25 + R() * 0.5 }));
+    const cast = s('svg', { class: 'cast', viewBox: '0 0 300 240', 'aria-hidden': 'true' }, parts.map(q => q.g)), n = parts.length, order = Math.floor(R() * 5);
+    const blocks = s('svg', { class: 'solid', viewBox: '0 0 300 240', 'aria-hidden': 'true' }, parts.map((_, k) => { const w = 30 + R() * 14, x = 150 + (k - (n - 1) / 2) * 74 + R() * 12 - 6; return s('g', { transform: `translate(${x} ${252 + (k % 2) * 12})` }, s('path', { class: 'foot', d: `M${-w * 0.5} 0L${w * 0.55} 0L${w * 0.75} -13L${-w * 0.2} -13z`, fill: 'var(--sh)' }), solids[(order + k * 2) % 5](w)); }));
+    const pic = h('button', { class: 'pic', type: 'button', 'aria-label': 'Catch the shadow for ' + b.title, onclick: () => { if (!sec.classList.contains('got')) { sec.classList.add('got'); mini.classList.add('got'); Kit.find('s' + i); } o.pop = 1; if (me.treats[i]) Kit.say(me.treats[i]); sound.tone(330, 0.5, 'sine', 0.08); } }, cast, blocks);
+    const sec = h('section', null, h('div', { class: 'scene' }, pic), h('div', { class: 'tx' }, h('p', { class: 'when' }, [b.when, b.where].filter(Boolean).join(', ') || 'Made by hand'), h('h2', null, b.title), h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && Kit.link({ url: b.url, label: 'Take a look' })));
+    const mini = s('svg', { viewBox: '0 0 300 240' }, s('g', { class: 'cast' }, pics[key].map(shape))), o = { sec, parts, cast, pic, mini, pop: 0, d: 9 }; $('main').append(sec); return o;
+  });
+  $('footer').append(h('h2', null, me.ask.line), me.ask.url && Kit.link(me.ask, { class: 'go' }) || '', h('p', null, me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l))), h('div', { class: 'shelf', 'aria-hidden': 'true' }, stops.map(o => o.mini)));
+  Kit.quest(stops.length, 'shadows caught'); Kit.onall = () => Kit.say('Every shadow caught. The sun can go home now.');
+
+  /* the light: moved by scrolling, nudged by the mouse */
+  const wall = [[0, '#e6edf2'], [0.35, '#f1f1ee'], [0.7, '#f4e3d8'], [1, '#d6d6e6']], floor = [[0, '#f5f9fb'], [0.35, '#fbfbf9'], [0.7, '#fcf1ea'], [1, '#e6e6f1']], sh = [[0, '#aebfcd'], [0.35, '#c3c0b8'], [0.7, '#dba994'], [1, '#9396bb']];
+  let mx = 0, my = 0, sx = 0, sy = 0; Kit.mouse(e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+  Kit.frame((t, dt) => {
+    const k = 1 - Math.pow(0.02, dt), H = innerHeight; sx = lerp(sx, mx, k); sy = lerp(sy, my, k);
+    root.style.setProperty('--wall', ramp(wall, Kit.p)); root.style.setProperty('--floor', ramp(floor, Kit.p)); const dark = ramp(sh, Kit.p); root.style.setProperty('--sh', dark);
+    if (Kit.y < H * 1.1) { // the name stands off the wall and throws a long shadow
+      const a = clamp(Kit.y / H), dx = lerp(1.5, -1.1, a) - sx * 1.6 + (Kit.calm ? 0 : Math.sin(t * 0.35) * 0.25), dy = 0.85 + a * 0.9 - sy * 0.7, c = []; for (let i = 1; i <= 22; i++) c.push(`${(dx * i * 0.011).toFixed(3)}em ${(dy * i * 0.011).toFixed(3)}em ${i > 16 ? 0.012 : 0}em ${dark}`);
+      root.style.setProperty('--cast', c.join(','));
+    }
+    for (const o of stops) {
+      const q = o.pic.getBoundingClientRect(); if (q.bottom < -200 || q.top > H + 200) continue;
+      let d = (q.top + q.height / 2 - H * 0.42) / H; d = Math.sign(d) * Math.max(0, Math.abs(d) - 0.1) / 0.5; if (Kit.calm || o.sec.classList.contains('got')) d = 0; o.d = Math.abs(o.d - d) > 4 ? d : lerp(o.d, d, k); o.pop = Math.max(0, o.pop - dt * 1.4);
+      const m = o.d, b = Math.sin(o.pop * 3.1416);
+      o.parts.forEach((g, i) => { const w = 1 + Math.abs(m) * g.z + b * 0.06; g.g.setAttribute('transform', `translate(${150 + m * g.fx - sx * 10 * (i + 1)} ${240 + Math.abs(m) * g.fy - b * 10}) skewX(${-m * 24}) rotate(${m * g.r + Math.sin(o.pop * 9 + i) * o.pop * 5}) scale(${w} ${w}) translate(-150 -240)`); });
+      o.cast.style.filter = `blur(${(0.6 + Math.min(7, Math.abs(m) * 8)).toFixed(1)}px)`; o.cast.style.opacity = 1 - Math.min(0.45, Math.abs(m) * 0.5);
+    }
+  });
+}, { sound: true });
+</script>
+</body>
+</html>

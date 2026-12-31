@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rooms</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080b">
+<style>
+/* Rooms. A building at night. Every letter of your name is a lamp in its own room, and every year is a room you can walk into.
+   The rooms are real boxes with real light in them: the number on the wall is the only lamp there is. */
+@font-face{font-family:Geist;src:url(../../fonts/geist.woff2);font-weight:100 900;font-display:swap}
+:root{--ground:#07080b;--ink:#fbf4ea;--soft:#c9beb0;--m:clamp(20px,3.4vw,54px);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ground);-webkit-text-size-adjust:100%}
+body{color:var(--ink);font:400 18px/1.5 Geist,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+#c{position:fixed;left:0;top:0;width:100%;height:100lvh;display:block}#c.hot{cursor:pointer}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.flat h1{position:fixed;width:auto;height:auto;clip-path:none;left:var(--m);top:12svh;font-size:clamp(56px,11vw,170px);letter-spacing:-.05em;line-height:.9}
+#text{position:fixed;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(#07080b00,#07080b99 58%,#07080bcc)}
+.p{position:absolute;left:var(--m);right:var(--m);bottom:var(--m);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,31rem);gap:10px 60px;align-items:end;visibility:hidden;pointer-events:auto}
+.p p,.p li,.p h2{overflow-wrap:anywhere}
+.p h2{font-weight:550;font-size:clamp(34px,4.3vw,68px);line-height:.98;letter-spacing:-.045em;text-wrap:balance;margin-left:-.03em;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:15 6 6}
+.p .w{color:var(--soft);margin-bottom:10px}.p .b{font-size:clamp(19px,1.55vw,23px);line-height:1.4;letter-spacing:-.012em;text-wrap:pretty}
+.p ul{list-style:none;margin-top:12px;color:var(--soft)}.p li+li{margin-top:3px}
+.p.one{grid-template-columns:minmax(0,46rem)}.p.one .b{font-size:clamp(24px,2.5vw,38px);line-height:1.2;letter-spacing:-.028em}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em;text-decoration-color:#ffffff80}a:hover{text-decoration-color:currentColor}:focus-visible{outline:2px solid #ffe2bd;outline-offset:4px;border-radius:2px}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:14px}
+@media(max-width:820px){body{font-size:17px}.p,.p.one{grid-template-columns:1fr;gap:12px;bottom:max(22px,env(safe-area-inset-bottom))}.p .w{margin-bottom:6px}.p ul{margin-top:9px;font-size:16px}#text{background:linear-gradient(#07080b00,#07080bb0 45%,#07080bf2)}}
+@media print{#c,#room{display:none}h1{position:static;width:auto;height:auto;clip-path:none}#text{position:static;height:auto!important;padding:0;background:none}.p{position:static;visibility:visible!important;opacity:1!important;display:block;margin-bottom:16px}html,body{background:#fff}body,.p *{color:#000!important}.p h2{font-size:22px}}
+</style>
+</head>
+<body>
+<h1 id="h1"></h1>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="text"></main>
+<div id="room"></div>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+// one flat sheet. For each point on it we ask which room the eye is looking into, and which wall it lands on
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D sign,glow,plan;uniform vec2 s;uniform vec3 eye,cool,warm;uniform float foc,t,all;
+const float CH=1.14,G=.045,DP=.86;
+float n(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float sm(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(n(i),n(i+vec2(1.,0.)),f.x),mix(n(i+vec2(0.,1.)),n(i+1.),f.x),f.y);}
+vec4 at(vec2 c){return texture2D(plan,(c+32.5)/64.);}
+vec3 tone(vec2 c){float k=n(c+7.);return mix(warm,vec3(1.,.72,.42),k*.6);}
+vec2 slot(vec4 d,vec2 q){vec2 z=d.z>.5?vec2(1.56,.78):vec2(.86,.43),u=(q-vec2(.5,.63*CH))/z+.5;if(u.x<.01||u.x>.99||u.y<.01||u.y>.99)return vec2(-1.);float i=floor(d.x*255.+.5);return vec2(mod(i,4.)+u.x,floor(i/4.)+1.-u.y)/vec2(4.,8.);}
+vec3 inside(vec3 o,vec3 r,vec2 c,vec4 d){ // o is inside the room, in its own measure
+ vec3 lo=vec3(G,G,0.),hi=vec3(1.-G,CH-G,DP),b=mix(lo,hi,step(0.,r)),k=(b-o)/r;float w=min(k.x,min(k.y,k.z));vec3 p=o+r*w,col=tone(c);float on=d.y*1.25,has=step(.002,d.x);
+ vec3 nn=w==k.z?vec3(0.,0.,-1.):w==k.x?vec3(-sign_(r.x),0.,0.):vec3(0.,-sign_(r.y),0.);
+ vec3 L=vec3(.5,.60*CH,DP-.05),e=L-p;float dd=dot(e,e),lam=max(dot(nn,normalize(e)),0.)*max(.12,normalize(e).z*.8+.2),li=lam/(dd+.16)*.30;
+ vec2 m=min(p.xy-lo.xy,hi.xy-p.xy);float ao=w==k.z?smoothstep(-.04,.24,min(m.x,m.y)):smoothstep(-.02,.30,DP-p.z)*.75+.25;ao*=w==k.x?smoothstep(-.05,.2,m.y):w==k.y?smoothstep(-.05,.2,m.x):1.;
+ float g=.86+.14*sm(p.xy*9.+p.zz*7.+c*3.);vec3 a=vec3(.62,.58,.54)*g,res;
+ res=a*col*li*on*(.30+.70*ao)*1.05+a*col*col*on*.05*(.4+.6*ao);
+ if(w==k.z){vec2 u=slot(d,p.xy);float wide=exp(-dot(e.xy,e.xy)*5.);res+=a*col*on*wide*.34;if(u.x>=0.){float x=texture2D(sign,u).a,h=texture2D(glow,u).a;res+=col*h*on*.72*has;res=mix(res,mix(col,vec3(1.,.95,.86),.72)*(.07+1.5*on),smoothstep(.42,.58,x)*has);}}
+ else if(w==k.y&&r.y<0.){vec3 q=vec3(r.x,-r.y,r.z);float z=(DP-p.z)/q.z;vec3 h=p+q*z;float f=.10+.62*pow(1.-abs(r.y)/length(r),3.);vec2 u=slot(d,h.xy);float bl=u.x>=0.?texture2D(glow,u).a*has:0.;vec3 a2=vec3(.10,.085,.075);res=res*.34+col*on*f*(bl*1.5+.22*exp(-dot(h.xy-L.xy,h.xy-L.xy)*4.))+a2*.02;}
+ return res;}
+void main(){vec2 u=(v-.5)*vec2(s.x/s.y,1.);vec3 r=vec3(u,foc),o=eye,c;vec2 cell;vec4 d;
+ if(o.z<0.){float w=-o.z/r.z;vec3 p=o+r*w;cell=vec2(floor(p.x),floor(p.y/CH));vec2 f=vec2(p.x-cell.x,p.y-cell.y*CH),m=min(f-G,vec2(1.-G,CH-G)-f);float in_=min(m.x,m.y);d=at(cell);
+  vec3 q=inside(vec3(f,0.),r,cell,d);float px=1.4*w/s.y/foc;
+  vec2 side=m.x<m.y?vec2(f.x<.5?-1.:1.,0.):vec2(0.,f.y<CH*.5?-1.:1.);vec4 e=at(cell+side);float gr=.75+.35*sm(p.xy*vec2(26.,30.))+.12*n(floor(p.xy*220.));
+  float spill=d.y*exp(-max(0.,-in_)*46.)+e.y*exp(-(2.*G+in_)*30.);vec3 face=cool*(.55+.45*smoothstep(-9.,5.,p.y))*gr+tone(cell)*spill*.20*gr+tone(cell+side)*e.y*.02;
+  c=mix(face,q,smoothstep(-px,px,in_));c*=exp(-w*.012);
+ }else{cell=vec2(floor(o.x),floor(o.y/CH));d=at(cell);c=inside(o-vec3(cell.x,cell.y*CH,0.),r,cell,d);}
+ float vg=1.-dot(v-.5,v-.5)*.5;c*=vg;c=c/(1.+max(c-.5,0.)*.7);c=pow(c,vec3(.4545));gl_FragColor=vec4(c+(n(gl_FragCoord.xy+fract(t))-.5)/140.,1.);}`.replace('float n(vec2 p)', 'float sign_(float x){return x<0.?-1.:1.;}\nfloat n(vec2 p)');
+Page.start(me => {
+  const { h, $, link, clamp, lerp, ease, mouse } = Page, c = $('#c'), gl = Page.gl(c, FRAG), text = $('#text'), rest = me.links.filter(l => l.url !== me.ask.url), bare = u => u.replace(/^https?:\/\/(www\.)?|\/$/g, ''), list = l => l.filter(Boolean).length > 0 && h('ul', {}, l.filter(Boolean).map(x => h('li', {}, x))); $('#h1').textContent = me.name;
+  const lamp = o => (o.span ? String(o.span.year) : (o.where.split(/[\s,]+/)[0] || o.title.split(' ')[0]).slice(0, 9)), CH = 1.14;
+  const data = [
+    { one: 1, d: [h('div', {}, h('p', { class: 'b' }, me.hello || me.role), list([me.hello && me.role, me.place]))] },
+    ...me.stops.map(o => ({ n: lamp(o), d: [h('div', {}, h('p', { class: 'w' }, [o.where, o.when].filter(Boolean).join(', ')), h('h2', {}, o.title)), h('div', {}, o.say && h('p', { class: 'b' }, o.say), list([...o.wins, o.url && link(o.url, 'See more')]))] })),
+    ...(me.now ? [{ n: 'Now', d: [h('div', {}, h('h2', {}, 'Right now')), h('div', {}, h('p', { class: 'b' }, me.now))] }] : []),
+    ...me.made.map(o => ({ n: o.name.length > 9 ? o.name.split(/\s+/)[0].slice(0, 10) : o.name, d: [h('div', {}, h('p', { class: 'w' }, 'Made'), h('h2', {}, o.name)), h('div', {}, h('p', { class: 'b' }, o.say), o.url && h('nav', {}, link(o.url, bare(o.url))))] })),
+    ...(me.more.length ? [{ n: 'Also', d: [h('div', {}, h('h2', {}, 'A few more things')), h('div', {}, list(me.more.slice(0, 3)))] }] : []),
+    { one: 1, d: [h('div', {}, h('p', { class: 'b' }, me.ask.line), h('nav', {}, me.ask.url && link(me.ask.url, me.ask.label), rest.map(l => link(l.url, l.label))))] }];
+  const N = data.length, parts = data.map(o => { const e = h('section', { class: 'p' + (o.one ? ' one' : '') }, o.d); text.append(e); return e; });
+  let step = 1, W, H, small, wide, foc = 1.1, FAR = 2.7, D, scale = 1, slow = 0, seen = 0; const go = i => scrollTo({ top: i * step, behavior: Page.calm ? 'auto' : 'smooth' }); parts.forEach((e, i) => e.addEventListener('focusin', () => Math.abs(Page.y / step - i) > 0.6 && go(i)));
+
+  // the plan of the building: the name on top, the years on the floors below
+  const words = me.name.split(/[\s-]+/).map(w => [...w.toUpperCase()].filter(x => /[\p{L}\p{N}]/u.test(x))).filter(w => w.length).flatMap(w => (w.length > 14 ? [w.slice(0, Math.ceil(w.length / 2)), w.slice(Math.ceil(w.length / 2))] : [w])), rows = []; for (const w of words) { const l = rows[rows.length - 1]; if (l && l.length + w.length + 1 <= 7) l.push('', ...w); else rows.push(w.slice(0, 20)); }
+  const cols = Math.max(...rows.map(r => r.length)), slots = [], slotOf = x => { let i = slots.indexOf(x); if (i < 0 && slots.length < 31) i = slots.push(x) - 1; return i + 1; }, cells = [], put = (x, y, n, big, o) => { const q = { x, y, id: slotOf(n), big, l: 0, bump: 0, ...o }; cells.push(q); return q; };
+  rows.forEach((r, k) => r.forEach((ch, i) => ch && put(i + Math.floor((cols - r.length) / 2), -k, ch, 1, { at: 0, order: cells.length })));
+  const across = Math.max(3, Math.min(4, cols)), x0 = Math.floor((cols - across) / 2); let k = 0; data.forEach((o, i) => { if (!o.n) return; const r = Math.floor(k / across), q = k % across; o.cell = put(x0 + q, -rows.length - 1 - r, o.n, 0, { at: i }); k++; }); const floors = Math.ceil(k / across), plan = new Uint8Array(64 * 64 * 4);
+  const seed = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, idx = (x, y) => ((y + 32) * 64 + x + 32) * 4; const lone = []; for (let y = -32; y < 32; y++) for (let x = -32; x < 32; x++) { const s = seed(x, y); if (s > 0.9 && !cells.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 2)) lone.push({ x, y, l: 0.06 + (s - 0.9) * 2.2 }); }
+  let tex = {}; if (gl) {
+    const g = gl.g, make = (key, unit, w, hh, data2, filter, src) => { const t = g.createTexture(); g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, t); if (src) g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, g.ALPHA, g.UNSIGNED_BYTE, src); else g.texImage2D(g.TEXTURE_2D, 0, key === 'plan' ? g.RGBA : g.ALPHA, w, hh, 0, key === 'plan' ? g.RGBA : g.ALPHA, g.UNSIGNED_BYTE, data2); for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, filter], [g.TEXTURE_MAG_FILTER, filter]]) g.texParameteri(g.TEXTURE_2D, a, b); tex[key] = t; };
+    const a = document.createElement('canvas'); a.width = a.height = 2048; const x = a.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    slots.forEach((n, i) => { const s = i + 1; let z = 200; x.font = `650 ${z}px Geist,Arial,sans-serif`; const w = x.measureText(n).width; if (w > 420) z *= 420 / w; x.font = `650 ${z}px Geist,Arial,sans-serif`; if ('letterSpacing' in x) x.letterSpacing = -0.035 * z + 'px'; x.fillText(n, (s % 4) * 512 + 256 - 0.017 * z, Math.floor(s / 4) * 256 + 128 + z * 0.355); });
+    make('sign', 0, 0, 0, null, g.LINEAR, a); const b = document.createElement('canvas'); b.width = b.height = 512; const y = b.getContext('2d'); y.imageSmoothingQuality = 'high'; const mid = document.createElement('canvas'); mid.width = mid.height = 1024; mid.getContext('2d').drawImage(a, 0, 0, 1024, 1024); y.drawImage(mid, 0, 0, 512, 512); let p = y.getImageData(0, 0, 512, 512).data, f = new Float32Array(512 * 512), o; for (let i = 0; i < f.length; i++) f[i] = p[i * 4 + 3];
+    for (const r of [4, 6, 7]) for (const dir of [1, 512]) { o = new Float32Array(f.length); const n = 512; for (let l = 0; l < n; l++) { let sum = 0; const base = dir === 1 ? l * n : l; for (let i = -r; i < n; i++) { if (i + r < n) sum += f[base + (i + r) * dir]; if (i - r - 1 >= 0) sum -= f[base + (i - r - 1) * dir]; if (i >= 0) o[base + i * dir] = sum / (2 * r + 1); } } f = o; }
+    make('glow', 1, 512, 512, Uint8Array.from(f, q => Math.min(255, q * 1.25)), g.LINEAR); make('plan', 2, 64, 64, plan, g.NEAREST);
+  } else document.body.classList.add('flat');
+
+  let stops = []; const size = () => { D = Math.min(small ? 1.6 : 1.25, devicePixelRatio || 1) * scale; c.width = Math.round(W * D); c.height = Math.round(H * D); gl.g.viewport(0, 0, c.width, c.height); };
+  Page.resize(() => {
+    W = innerWidth; H = c.offsetHeight; small = W <= 820; wide = W / H; step = small ? H * 0.8 : 700; $('#room').style.height = (N - 1) * step + innerHeight + 'px'; if (gl) size(); text.style.height = (small ? H * 0.5 : 300) + 'px';
+    const fit = (w, t) => -Math.max(w / wide, t) * FAR, nx = cols / 2, tall = rows.length * CH, home = { x: nx, y: CH - tall / 2 - (small ? 1.6 : 0.62) * CH, z: fit(cols + (small ? 0.5 : 1.5), tall + 2.1 * CH) }; if (small) home.y = CH - tall / 2 + (home.z / FAR) * 0.15;
+    const all = { x: nx, y: CH - (rows.length + 1 + floors) * CH * 0.5 - (small ? 0.9 : 0.95) * CH, z: fit(cols + 2, (rows.length + 1 + floors) * CH + 2.4) }, inn = small ? -Math.max(0.4, (0.96 * 1.1) / wide - 0.86) : -0.2;
+    stops = data.map((o, i) => (i === 0 ? home : i === N - 1 ? all : { x: o.cell.x + 0.5, y: o.cell.y * CH + CH * (small ? 0.35 : 0.47), z: inn, foc: 1.1 }));
+  });
+  let mx = 0, my = 0, start = 0, hot = null; const pick = (X, Y) => { const s = cam, w = -s.z / foc; if (s.z > 0) return null; const px = s.x + ((X / W - 0.5) * wide) * w, py = s.y + (0.5 - Y / H) * w, cx = Math.floor(px), cy = Math.floor(py / CH); return cells.find(q => q.x === cx && q.y === cy) || null; }; let cam = { x: 0, y: 0, z: -9 };
+  c.addEventListener('click', e => { const q = pick(e.clientX, e.clientY); if (q && q.at) go(q.at); else if (q) go(0); });
+  const rgb = q => [1, 3, 5].map(i => Math.pow(parseInt(q.slice(i, i + 2), 16) / 255, 2.2)), warm = me.accent ? rgb(me.accent).map(x => x * 0.8 + 0.2) : [1, 0.56, 0.24];
+  Page.frame((t, dt) => {
+    start = Page.calm ? 9 : start + dt; const at = Page.settle(clamp(Page.y / step, 0, N - 1)), i = Math.min(N - 2, Math.floor(at + 1e-4)), f = clamp(at - i), near = Math.round(at);
+    parts.forEach((e, n) => { const v = n === i ? 1 - ease(f / 0.28) : n === i + 1 ? ease((f - 0.72) / 0.28) : 0, on = v > 0.004; if (on !== e.on) { e.style.visibility = on ? 'visible' : 'hidden'; e.on = on; } if (on) e.style.opacity = v.toFixed(3); }); if (!gl) return;
+    const a = stops[i], b = stops[i + 1]; const inside = i > 0 && i + 1 < N - 1, e = ease((f - (inside ? 0.12 : 0.04)) / (inside ? 0.76 : 0.92)), out = inside ? Math.sin(Math.PI * ease(f)) * (small ? 1.5 : 1.25) : 0; mx = lerp(mx, mouse.on * (mouse.x / W - 0.5), 0.06); my = lerp(my, mouse.on * (mouse.y / H - 0.5), 0.06);
+    const logz = (p, q, k2) => -Math.exp(lerp(Math.log(-p), Math.log(-q), k2)), z = logz(a.z, b.z, e) - out, sway = Math.min(0.9, 0.09 + Math.abs(z) * 0.09); // the pull back and the walk in keep an even pace
+    foc = lerp(a.foc || FAR, b.foc || FAR, e); const pace = clamp(Math.abs(b.z - a.z) > 1 ? (z - a.z) / (b.z - a.z) : e), side = inside ? e : lerp(e, pace, 0.55); cam = { x: lerp(a.x, b.x, side) + mx * sway, y: lerp(a.y, b.y, side) - my * sway * 0.7, z };
+    const over = mouse.seen && matchMedia('(hover:hover)').matches ? pick(mouse.x, mouse.y) : null; if (over !== hot) { hot = over; c.classList.toggle('hot', !!hot); }
+    plan.fill(0); for (const q of lone) plan[idx(q.x, q.y) + 1] = 255 * q.l * clamp(start / 2);
+    for (const q of cells) { const mine = q.at && q.at === near ? 1 : 0, been = q.at && q.at < at + 0.5 ? 1 : 0, last = ease(at - (N - 2)); let want = q.big ? (start > 0.35 + q.order * 0.11 ? lerp(0.92, 0.5, clamp(at)) + last * 0.4 : 0) : start < 1.4 ? 0 : lerp(small ? 0.24 : 0, 0.24, clamp((at - 0.24) * 2.4)) + 0.36 * been + 0.36 * mine + last * 0.4; if (small && !q.big && !mine && near > 0 && near < N - 1) want *= clamp(Math.abs(at - near) * 4); // standing in a room, the rooms below go dark behind the words
+      q.bump = lerp(q.bump, q === hot ? 1 : 0, 1 - Math.exp(-dt * 12)); const flick = q.big && start < 0.62 + q.order * 0.11 && Math.sin(start * 70 + q.order) > 0.2 ? 0.35 : 1; q.l = Page.calm ? want : lerp(q.l, want * flick, 1 - Math.exp(-dt * (q.big && start < 3 ? 22 : 5))); const j = idx(q.x, q.y); plan[j] = q.big || q.l > 0.012 ? q.id : 0; plan[j + 1] = 255 * clamp(q.l + q.bump * 0.4 * (1 - q.l * 0.6)); plan[j + 2] = q.big ? 255 : 0; plan[j + 3] = 255; }
+    if (t > 2 && seen++ > 20) { slow = lerp(slow, dt, 0.06); if (slow > 0.034 && scale > 0.55) { scale *= 0.82; size(); slow = 0.016; seen = 0; } }
+    const { g, p, u } = gl; g.useProgram(p); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, tex.sign); g.uniform1i(u.sign, 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, tex.glow); g.uniform1i(u.glow, 1); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, tex.plan); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, 64, 64, g.RGBA, g.UNSIGNED_BYTE, plan); g.uniform1i(u.plan, 2);
+    g.uniform2f(u.s, W, H); g.uniform3f(u.eye, cam.x, cam.y, cam.z); g.uniform1f(u.foc, foc); g.uniform1f(u.t, Page.calm ? 0 : t % 100); g.uniform3f(u.cool, 0.0062, 0.0082, 0.0125); g.uniform3f(u.warm, ...warm); g.drawArrays(g.TRIANGLES, 0, 3);
+  });
+});
+</script>
+</body>
+</html>

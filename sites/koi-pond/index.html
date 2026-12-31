@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koi pond</title>
+<!-- A slow pond, seen from above. Tap the water to feed the koi. Tap a lotus to open it. Press the speaker for music. -->
+<style>
+@font-face{font-family:Shippori;src:url(../../fonts/shippori-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Shippori;src:url(../../fonts/shippori-700.woff2);font-weight:700;font-display:swap}
+:root{--accent:#f6a9ba;--paper:#f6f1e2;--kit-bg:#14302b;--kit-ink:#f6f1e2;--kit-font:Shippori,serif;--kit-size:16px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#1f463e}
+body{margin:0;color:var(--paper);font:500 20px/1.55 Shippori,Georgia,serif;overflow-x:clip}
+#pond{position:fixed;inset:0;width:100%;height:100%;height:100lvh}
+main,header,footer{position:relative;z-index:1}
+header{height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 24px}
+h1{font:700 100px/1 Shippori,Georgia,serif;letter-spacing:-.03em;margin:0;width:min(100%,1000px)}
+header p{font-size:clamp(21px,2.3vw,28px);line-height:1.42;max-width:21em;margin:22px 0 0;text-wrap:balance}header .tip{font-size:18px;color:#cfe0cd;margin-top:26px}
+section{min-height:112vh;display:flex;align-items:center;padding:12vh clamp(24px,9vw,150px);gap:clamp(16px,6vw,90px)}
+section:nth-child(even){flex-direction:row-reverse}
+.tx{flex:0 1 540px;text-shadow:0 0 18px #12332c,0 0 4px #12332c}
+.tx h2{font:700 clamp(31px,3.9vw,50px)/1.12 Shippori,Georgia,serif;letter-spacing:-.02em;margin:4px 0 12px;overflow-wrap:break-word;text-wrap:balance}
+.tx p{margin:0 0 10px;text-wrap:pretty}.tx .when{font-size:17px;line-height:1.35;margin:0;color:#d4e4d0}
+.tx ul{list-style:none;margin:14px 0 0;padding:0;font-size:18px;line-height:1.4}.tx li{padding:6px 0 6px 28px;position:relative}.tx li::before{content:"";position:absolute;left:0;top:15px;width:15px;height:9px;border-radius:50%;background:var(--accent-lit,var(--accent));transform:rotate(-24deg)}
+.tx a,footer p a{color:inherit;font-weight:700;display:inline-block;padding:7px 0;text-underline-offset:5px}
+.bud{appearance:none;border:0;background:none;padding:0;cursor:pointer;flex:0 0 clamp(128px,19vw,250px);aspect-ratio:1;margin:auto;border-radius:50%}
+.bud svg{width:100%;height:100%;overflow:visible;display:block}
+.pe{transform:scale(.4,.46) rotate(calc(var(--r)*-.55));transition:transform 1.5s cubic-bezier(.25,.9,.3,1);transition-delay:calc(var(--i)*38ms)}.open .pe{transform:none}
+.heart{opacity:0;transform:scale(.3);transition:1s .5s}.open .heart{opacity:1;transform:none}
+footer{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12vh 24px}
+footer h2{font:700 clamp(33px,5.2vw,66px)/1.1 Shippori,Georgia,serif;letter-spacing:-.025em;margin:0 0 28px;max-width:14em;text-wrap:balance;text-shadow:0 0 26px #14213a}
+footer a.go{background:var(--paper);color:#17322c;text-decoration:none;font-weight:700;padding:16px 32px 18px;border-radius:40px;font-size:21px;line-height:1.1}footer p{margin:20px 0 0}footer p a{margin:0 12px}
+@media(max-width:700px){section,section:nth-child(even){flex-direction:column;align-items:flex-start;justify-content:center;gap:22px;min-height:100vh}.bud{margin:0 0 0 auto;flex-basis:auto;width:150px}section:nth-child(even) .bud{margin:0 auto 0 0}.tx{flex:none;width:100%}}
+@media(prefers-reduced-motion:reduce){.pe,.heart{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="pond" aria-hidden="true"></canvas>
+<header></header>
+<main></main>
+<footer></footer>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, s, $, seed, clamp, lerp, ramp, sound } = Kit, R = seed(me.name), TAU = 6.2832;
+
+  /* the words, each with a lotus that has not opened yet */
+  const names = (innerWidth < 600 && me.last ? [me.first, me.last] : [me.name]).map(n => h('span', null, n));
+  $('header').append(h('h1', null, names.map(n => h('div', null, n))), h('p', null, me.hello || me.role), h('p', { class: 'tip' }, 'Tap the water. They are always hungry.')); names.forEach(n => Kit.fit(n, 0.62));
+  const lotus = () => { const ring = (n, L, w, c, o, z) => Array.from({ length: n }, (_, i) => { const a = o + (i * 360) / n; return s('g', { transform: `rotate(${a})` }, s('path', { class: 'pe', style: { '--i': i + z * 4, '--r': (i % 2 ? 1 : -1) * 26 + 'deg' }, d: `M0 0C${w} ${-L * 0.3} ${w * 0.9} ${-L * 0.8} 0 ${-L}C${-w * 0.9} ${-L * 0.8} ${-w} ${-L * 0.3} 0 0z`, fill: c })); });
+    return s('svg', { viewBox: '-120 -120 240 240', 'aria-hidden': 'true' }, s('path', { d: 'M8 6L104 44A112 112 0 1 1 112 -8z', fill: '#4f8a57' }), s('path', { d: 'M0 0L-96 34M0 0L-88 -48M0 0L-30 -100M0 0L36 -96M0 0L-52 92M0 0L10 106', stroke: '#6fa869', 'stroke-width': 2.5, fill: 'none' }), ring(9, 92, 27, 'var(--accent)', 0, 2), ring(8, 74, 23, '#fbd3da', 20, 1), ring(6, 52, 18, '#fff1ef', 8, 0), s('g', { class: 'heart' }, s('circle', { r: 17, fill: '#f3cf5b' }), Array.from({ length: 10 }, (_, i) => s('circle', { cx: Math.cos(i * 2.4) * 12 * Math.sqrt(i / 9), cy: Math.sin(i * 2.4) * 12 * Math.sqrt(i / 9), r: 1.8, fill: '#a9762a' })))); };
+  me.beats.forEach((b, i) => {
+    const bud = h('button', { class: 'bud', type: 'button', 'aria-label': 'Open the lotus for ' + b.title, onclick: e => { e.stopPropagation(); const q = bud.getBoundingClientRect(); ripple(q.left + q.width / 2, q.top + q.height / 2, 1.6); if (!bud.classList.contains('open')) { bud.classList.add('open'); Kit.find('l' + i); } if (me.treats[i]) Kit.say(me.treats[i]); } }, lotus());
+    $('main').append(h('section', null, h('div', { class: 'tx' }, h('p', { class: 'when' }, [b.when, b.where].filter(Boolean).join(', ') || 'Made slowly, by hand'), h('h2', null, b.title), h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && Kit.link({ url: b.url, label: 'Go and see' })), bud));
+  });
+  $('footer').append(h('h2', null, me.ask.line), me.ask.url ? Kit.link(me.ask, { class: 'go' }) : '', h('p', null, me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l))));
+  Kit.quest(me.beats.length, 'open'); Kit.onall = () => Kit.say('Every lotus is open. The koi approve.');
+  Kit.lofi(me.name + 'pond', { bpm: 66, low: 43, drums: 0.55, air: 'water' });
+
+  /* the pond */
+  const quiet = [...document.querySelectorAll('header h1,header p,.tx,footer h2,footer p')];
+  const g = Kit.canvas($('#pond'), null, 1.75), rings = [], food = [];
+  const ripple = (x, y, k = 1) => { for (let i = 0; i < 3; i++) rings.push({ x, y: y + Kit.y, r: 2, t: -i * 0.28, k }); };
+  addEventListener('click', e => { if (e.target.closest('a,button,dialog')) return; ripple(e.clientX, e.clientY); for (let i = 0; i < 5; i++) if (food.length < 40) food.push({ x: e.clientX + (Math.random() - 0.5) * 60, y: e.clientY + Kit.y + (Math.random() - 0.5) * 60, t: 0 }); sound.tone(520, 0.25, 'sine', 0.1, 0, 0.55); });
+  let px = 0, py = 0, near = 0; addEventListener('pointermove', e => { if (e.movementX || e.movementY) { px = e.clientX; py = e.clientY; near = 2.5; } }, { passive: true });
+
+  const coats = [['#fbf6ea', ['#ec6a35', '#ec6a35', '#ec6a35']], ['#ee7b3b', ['#fbf3e2', '#f7a763']], ['#fbf6ea', ['#e4532f', '#262a33', '#e4532f']], ['#2b2f3a', ['#f1a03c', '#fbf6ea']], ['#f7d9a3', ['#fff6e2']], ['#fbf6ea', ['#d8452c']], ['#ee9c3c', ['#fbe3b4', '#e06a2c']]];
+  const wide = [0.42, 0.74, 0.94, 1, 0.96, 0.86, 0.72, 0.55, 0.38, 0.24, 0.16], n = wide.length;
+  const small = innerWidth < 700, koi = Array.from({ length: small ? 6 : 9 }, (_, i) => { const x = R() * innerWidth, y = innerHeight * (0.3 + R() * 0.7), a = R() * TAU; return { x, y, a, v: 40, size: (small ? 0.72 : 1) * (0.75 + R() * 0.55), coat: coats[i % coats.length], ph: R() * 9, turn: 0, sp: Array.from({ length: n }, (_, j) => ({ x: x - Math.cos(a) * j * 12, y: y - Math.sin(a) * j * 12 })), spots: Array.from({ length: 4 }, () => [1 + Math.floor(R() * 7), R() * 1.3 - 0.65, 0.6 + R() * 0.6]) }; });
+  const pads = []; const H0 = () => document.documentElement.scrollHeight;
+  for (let i = 0; i < 90; i++) { const side = R() < 0.5; pads.push({ x: side ? R() * 0.13 - 0.03 : 0.9 + R() * 0.13, y: R(), r: (small ? 26 : 44) + R() * (small ? 26 : 54), a: R() * TAU, c: ['#4f8a57', '#5f9a5e', '#3f7a55', '#83a95c'][Math.floor(R() * 4)], f: R() < 0.12 }); }
+  const petals = Array.from({ length: 26 }, () => ({ x: R(), y: R(), a: R() * TAU, s: 5 + R() * 7 }));
+  const lamps = [[0.1, 0.17], [0.9, 0.22], [0.06, 0.52], [0.94, 0.6], [0.2, 0.86], [0.52, 0.93], [0.82, 0.87], [0.46, 0.08]].map(([x, y]) => ({ x, y, s: 0.7 + R() * 0.5 }));
+
+  const swim = (k, dt, t, W, H) => {
+    let tx = null, ty = null, hungry = false, best = 420 ** 2;
+    for (const f of food) { const d = (f.x - k.x) ** 2 + (f.y - Kit.y - k.y) ** 2; if (d < best) { best = d; tx = f.x; ty = f.y - Kit.y; hungry = true; f.near = k; } }
+    if (!hungry && near > 0 && (px - k.x) ** 2 + (py - k.y) ** 2 < 300 ** 2) { tx = px + Math.cos(t + k.ph) * 90; ty = py + Math.sin(t + k.ph) * 90; }
+    let want = k.a + Math.sin(t * 0.4 + k.ph) * 0.5 + Math.sin(t * 0.23 + k.ph * 2) * 0.5;
+    const m = 60; if (tx != null) want = Math.atan2(ty - k.y, tx - k.x); else if (k.x < m || k.x > W - m || k.y < m || k.y > H - m) want = Math.atan2(H / 2 - k.y + Math.sin(k.ph) * H * 0.3, W / 2 - k.x + Math.cos(k.ph * 3) * W * 0.3);
+    let d = ((want - k.a + Math.PI * 3) % TAU) - Math.PI; k.turn = lerp(k.turn, clamp(d, -1, 1) * (hungry ? 3.4 : 1.3), 1 - Math.pow(0.05, dt)); k.a += k.turn * dt;
+    k.v = lerp(k.v, hungry ? 165 : tx != null ? 70 : 34 + 16 * Math.sin(t * 0.7 + k.ph), 1 - Math.pow(0.2, dt));
+    k.x += Math.cos(k.a) * k.v * dt; k.y += Math.sin(k.a) * k.v * dt - k.drift; if (k.y < -160) k.y = H + 120; if (k.y > H + 160) k.y = -120; k.x = clamp(k.x, -80, W + 80);
+    if (Math.abs(k.y - k.sp[0].y) > H * 0.6) k.sp.forEach((p, j) => { p.x = k.x - Math.cos(k.a) * j * 12; p.y = k.y - Math.sin(k.a) * j * 12; });
+    const seg = 13 * k.size, wag = Math.sin(t * (2 + k.v * 0.045) + k.ph); k.sp[0].x = k.x; k.sp[0].y = k.y;
+    for (let i = 1; i < n; i++) { const a = k.sp[i - 1], b = k.sp[i]; b.y -= k.drift; let dx = b.x - a.x, dy = b.y - a.y; if (dx * dx + dy * dy < 0.01) { dx = -Math.cos(k.a); dy = -Math.sin(k.a); } const l = Math.hypot(dx, dy), w = wag * 0.05 * i * 0.12; const ux = dx / l, uy = dy / l; b.x = a.x + (ux - uy * w) * seg; b.y = a.y + (uy + ux * w) * seg; }
+  };
+  const body = (x, k, ox, oy, grow) => { const L = [], Q = []; for (let i = 0; i < n; i++) { const a = k.sp[Math.max(0, i - 1)], b = k.sp[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, w = wide[i] * 17 * k.size + grow, nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l; L.push([k.sp[i].x + nx * w + ox, k.sp[i].y + ny * w + oy]); Q.push([k.sp[i].x - nx * w + ox, k.sp[i].y - ny * w + oy]); }
+    const nose = [k.x + Math.cos(k.a) * 13 * k.size + ox, k.y + Math.sin(k.a) * 13 * k.size + oy], P = [nose, ...L, ...Q.reverse()]; x.beginPath(); for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; if (!i) x.moveTo((P[P.length - 1][0] + p[0]) / 2, (P[P.length - 1][1] + p[1]) / 2); x.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } x.closePath(); };
+  const fish = (x, k, t) => {
+    const e = k.sp[n - 1], f = k.sp[n - 3], a = Math.atan2(e.y - f.y, e.x - f.x), z = k.size, fan = Math.sin(t * 3 + k.ph) * 0.12, [base, marks] = k.coat;
+    const tail = (ox, oy) => { x.beginPath(); x.moveTo(e.x + ox, e.y + oy); x.quadraticCurveTo(e.x + Math.cos(a + 0.55 + fan) * 30 * z + ox, e.y + Math.sin(a + 0.55 + fan) * 30 * z + oy, e.x + Math.cos(a + 0.34 + fan) * 56 * z + ox, e.y + Math.sin(a + 0.34 + fan) * 56 * z + oy); x.quadraticCurveTo(e.x + Math.cos(a + fan) * 30 * z + ox, e.y + Math.sin(a + fan) * 30 * z + oy, e.x + Math.cos(a - 0.34 + fan) * 56 * z + ox, e.y + Math.sin(a - 0.34 + fan) * 56 * z + oy); x.quadraticCurveTo(e.x + Math.cos(a - 0.55 + fan) * 30 * z + ox, e.y + Math.sin(a - 0.55 + fan) * 30 * z + oy, e.x + ox, e.y + oy); x.fill(); };
+    const fins = (ox, oy) => { const p = k.sp[2], q = k.sp[3], b = Math.atan2(p.y - q.y, p.x - q.x); for (const sd of [1, -1]) { x.save(); x.translate(p.x + ox - Math.sin(b) * 14 * z * sd, p.y + oy + Math.cos(b) * 14 * z * sd); x.rotate(b + sd * (2.05 + Math.sin(t * 2.4 + k.ph) * 0.22)); x.beginPath(); x.ellipse(13 * z, 0, 16 * z, 7 * z, 0, 0, TAU); x.fill(); x.restore(); } };
+    return { shade() { x.fillStyle = '#0a211c55'; body(x, k, 16 * z, 26 * z, 1); x.fill(); tail(16 * z, 26 * z); },
+      draw() { x.globalAlpha = 0.72; x.fillStyle = base === '#2b2f3a' ? '#4a4f5c' : Kit.mix(base, marks[0], 0.24); tail(0, 0); fins(0, 0); x.globalAlpha = 1; x.fillStyle = base; body(x, k, 0, 0, 0); x.fill(); x.save(); x.clip(); k.spots.forEach(([i, o, r], j) => { const p = k.sp[i], q = k.sp[i + 1], l = Math.hypot(q.x - p.x, q.y - p.y) || 1; x.fillStyle = marks[j % marks.length]; x.beginPath(); x.ellipse(p.x - ((q.y - p.y) / l) * o * 13 * z, p.y + ((q.x - p.x) / l) * o * 13 * z, 21 * r * z, 13 * r * z, Math.atan2(q.y - p.y, q.x - p.x) + o, 0, TAU); x.fill(); }); x.strokeStyle = '#ffffff40'; x.lineWidth = 3 * z; x.beginPath(); for (let i = 1; i < 8; i++) x.lineTo(k.sp[i].x, k.sp[i].y); x.stroke(); x.restore();
+        x.fillStyle = '#1b2026'; for (const sd of [1, -1]) { x.beginPath(); x.arc(k.x + Math.cos(k.a + sd * 1.1) * 8.4 * z, k.y + Math.sin(k.a + sd * 1.1) * 8.4 * z, 1.9 * z, 0, TAU); x.fill(); } } };
+  };
+  let ly = 0, drip = 0;
+  Kit.frame((t0, dt) => {
+    const t = Kit.calm ? 0 : t0, x = g.x, W = g.w, H = g.h, p = Kit.p, night = Kit.span(p, 0.45, 1), dy = clamp(Kit.y - ly, -H, H); ly = Kit.y; near -= dt;
+    const gr = x.createLinearGradient(0, 0, W * 0.4, H); gr.addColorStop(0, ramp([[0, '#3f7a66'], [0.5, '#2f625a'], [1, '#1c3350']], p)); gr.addColorStop(1, ramp([[0, '#1d473e'], [0.5, '#1a3f3d'], [1, '#101c33']], p)); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    x.lineCap = 'round'; for (let i = 0; i < 15; i++) { const y = ((((i * 137 - Kit.y * 0.6) % (H + 160)) + H + 160) % (H + 160)) - 80, x0 = ((i * 311) % (W + 300)) - 150; x.strokeStyle = `rgba(210,240,215,${0.05 + 0.025 * Math.sin(t * 0.6 + i)})`; x.lineWidth = 5 + (i % 4) * 4; x.beginPath(); for (let u = 0; u <= 6; u++) x.lineTo(x0 + u * 46, y + Math.sin(u * 1.1 + t * 0.5 + i) * 17); x.stroke(); } // light on the bottom
+    if (dt && !Kit.calm) for (const k of koi) { k.drift = dy * 0.55; swim(k, dt, t, W, H); }
+    const F = koi.map(k => fish(x, k, t)); F.forEach(f => f.shade()); F.forEach(f => f.draw());
+    for (let i = food.length - 1; i >= 0; i--) { const f = food[i]; f.t += dt; const y = f.y - Kit.y; x.fillStyle = '#e9c77f'; x.beginPath(); x.arc(f.x, y, 3.6, 0, TAU); x.fill(); if (koi.some(k => (k.x + Math.cos(k.a) * 10 - f.x) ** 2 + (k.y + Math.sin(k.a) * 10 - y) ** 2 < 260) || f.t > 14) { food.splice(i, 1); if (f.t < 14) { rings.push({ x: f.x, y: f.y, r: 1, t: 0, k: 0.45 }); sound.tone(700 + Math.random() * 260, 0.08, 'sine', 0.06, 0, 0.6); } } }
+    const texts = []; for (const e of quiet) { const q = e.getBoundingClientRect(); if (q.bottom < -80 || q.top > H + 80) continue; texts.push(q); x.save(); x.translate(q.left + q.width / 2, q.top + q.height / 2); x.scale(q.width * 0.72, q.height * 0.95 + 20); const c = x.createRadialGradient(0, 0, 0, 0, 0, 1), w = night > 0.6 ? '16,30,50' : '24,62,54'; c.addColorStop(0, `rgba(${w},.72)`); c.addColorStop(0.55, `rgba(${w},.6)`); c.addColorStop(1, `rgba(${w},0)`); x.fillStyle = c; x.fillRect(-1, -1, 2, 2); x.restore(); } // the koi swim deeper under the words
+    if (night > 0) { x.fillStyle = `rgba(14,22,48,${night * 0.34})`; x.fillRect(0, 0, W, H); }
+    const T = H0() + 200; for (const q of pads) { const y = q.y * T - Kit.y; if (y < -130 || y > H + 130) continue; const X = q.x * W + Math.sin(t * 0.3 + q.a) * 5, a = q.a + Math.sin(t * 0.2 + q.a) * 0.08; x.fillStyle = '#0a211c4d'; x.beginPath(); x.moveTo(X + 8, y + 12); x.arc(X + 8, y + 12, q.r, a + 0.2, a + TAU - 0.2); x.fill(); x.fillStyle = night ? Kit.mix(q.c, '#22405a', night * 0.6) : q.c; x.beginPath(); x.moveTo(X, y); x.arc(X, y, q.r, a + 0.2, a + TAU - 0.2); x.fill(); x.strokeStyle = '#ffffff26'; x.lineWidth = 1.6; x.beginPath(); for (let i = 1; i < 7; i++) { x.moveTo(X, y); x.lineTo(X + Math.cos(a + i * 0.9) * q.r * 0.86, y + Math.sin(a + i * 0.9) * q.r * 0.86); } x.stroke(); }
+    for (const q of petals) { const y = ((((q.y * (H + 80) - Kit.y * 0.9 + t * 5) % (H + 80)) + H + 80) % (H + 80)) - 40, X = q.x * W + Math.sin(t * 0.4 + q.a) * 24, away = texts.reduce((v, r) => Math.min(v, clamp(Math.hypot(Math.max(r.left - X, 0, X - r.right), Math.max(r.top - y, 0, y - r.bottom)) / 34)), 1); if (away < 0.02) continue; x.save(); x.globalAlpha = away; x.translate(X, y); x.rotate(q.a + t * 0.15); x.fillStyle = '#f9cdd6d0'; x.beginPath(); x.ellipse(0, 0, q.s, q.s * 0.58, 0, 0, TAU); x.fill(); x.restore(); }
+    const lamp = Kit.span(p, 0.78, 0.97); if (lamp > 0) for (const q of lamps) { const X = q.x * W + Math.sin(t * 0.3 + q.x * 9) * 12, y = q.y * H + (1 - lamp) * H * 0.7 + Math.sin(t * 0.5 + q.x * 20) * 5, z = q.s * (small ? 17 : 25), c = x.createRadialGradient(X, y, 0, X, y, z * 6.5); c.addColorStop(0, 'rgba(255,190,100,.55)'); c.addColorStop(1, 'rgba(255,190,100,0)'); x.fillStyle = c; x.fillRect(X - z * 7, y - z * 7, z * 14, z * 14); x.save(); x.translate(X, y); x.rotate(Math.sin(t * 0.3 + q.x * 5) * 0.2 + 0.3); x.fillStyle = '#7a4d2c'; x.fillRect(-z * 1.12, -z * 1.12, z * 2.24, z * 2.24); x.fillStyle = '#ffe3a6'; x.fillRect(-z, -z, z * 2, z * 2); x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(0, 0, z * 0.5, 0, TAU); x.fill(); x.restore(); }
+    drip -= dt; if (drip < 0 && !Kit.calm) { drip = 0.5 + Math.random() * 1.1; rings.push({ x: Math.random() * W, y: Kit.y + Math.random() * H, r: 1, t: 0, k: 0.5 }); }
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t < 0) continue; const a = 1 - r.t / 2.2; if (a <= 0) { rings.splice(i, 1); continue; } x.strokeStyle = `rgba(235,250,235,${a * 0.5})`; x.lineWidth = 1 + a * 1.6; x.beginPath(); x.ellipse(r.x, r.y - Kit.y, r.t * 62 * r.k + 2, r.t * 56 * r.k + 2, 0, 0, TAU); x.stroke(); }
+  });
+}, { sound: true });
+</script>
+</body>
+</html>

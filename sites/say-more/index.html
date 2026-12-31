@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Say more</title>
+<!-- Only words. The page starts as one sentence. Ask, or just keep scrolling, and it says more. -->
+<style>
+@font-face{font-family:Hanken;src:url(../../fonts/hanken-500.woff2);font-weight:500;font-display:swap}
+:root{--accent:#ffd400;--ink:#101010;--old:#747474;--kit-bg:#fff;--kit-ink:#101010;--kit-round:0px;--kit-font:Hanken,sans-serif;--kit-size:16px;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#fff}
+body{margin:0;color:var(--ink);font:500 clamp(29px,4.5vw,60px)/1.22 Hanken,"Helvetica Neue",sans-serif;letter-spacing:-.028em}
+main{padding:34vh 24px 66vh max(24px,9vw);padding-top:34svh;max-width:21em}
+p{margin:0 0 .72em;transition:color .7s;overflow-wrap:break-word;text-wrap:pretty}
+p.old{color:var(--old)}p.old:hover,p.old:focus-within{color:var(--ink)}
+.w{display:inline-block;animation:in .5s cubic-bezier(.2,.7,.2,1) calc(var(--i)*26ms) both}@keyframes in{from{opacity:0;transform:translateY(.28em)}}
+.ask{appearance:none;border:0;background:linear-gradient(var(--accent),var(--accent)) 0 96%/100% .2em no-repeat;padding:0;margin:0;font:inherit;letter-spacing:inherit;color:var(--ink);cursor:pointer;transition:background-size .3s cubic-bezier(.2,.8,.2,1);text-align:left}
+.ask:hover,.ask:focus-visible{background-size:100% .92em;color:var(--on-accent,var(--ink))}
+.ask.side{background-size:100% .08em}.ask.side:hover,.ask.side:focus-visible{background-size:100% .92em;color:var(--on-accent,var(--ink))}
+.next{animation:wait 2.6s 2.2s ease-in-out infinite}@keyframes wait{0%,60%,100%{background-size:100% .2em}80%{background-size:100% .46em}}
+a{color:inherit;text-decoration-thickness:.055em;text-underline-offset:.13em}a.go{background:var(--accent);text-decoration:none;padding:.05em .22em .1em;margin:0 -.04em;color:var(--on-accent,#101010)}
+#hint{font-size:18px;line-height:1.4;letter-spacing:0;color:var(--old);margin-top:1.6em;transition:opacity .4s}
+@media(prefers-reduced-motion:reduce){.w,.next{animation:none}}
+</style>
+</head>
+<body>
+<main aria-live="polite"></main>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, $, sound } = Kit, main = $('main');
+  const stop = t => (!t ? '' : /[.!?…]$/.test(t) ? t : t + '.');
+  const words = (t, from = 0) => String(t).split(/\s+/).filter(Boolean).flatMap((w, i) => [h('span', { class: 'w', style: { '--i': from + i } }, w), ' ']);
+  let asked = 0, total = 0, last = 0;
+  const count = () => { last = performance.now(); Kit.find('q' + asked++); sound.noise(0.05, 0.08, 2400); };
+
+  /* a side question sits inside a paragraph and is swapped for its answer */
+  const side = (label, text) => { total++; const b = h('button', { class: 'ask side', type: 'button', onclick: () => { const a = words(stop(text)); b.replaceWith(...a); count(); } }, label); return [b, ' ']; };
+  const treats = me.treats.slice(), dare = ['Tell me something odd', 'What else?', 'Really?', 'Any secrets?', 'Surprise me', 'One more thing?', 'Is that all?', 'Go on, one more'];
+  const treat = () => treats.length ? side(dare[(me.treats.length - treats.length) % dare.length], treats.shift()) : [];
+
+  /* the story: a list of questions, each with a paragraph for an answer */
+  const about = [stop(me.role), me.place && !me.role.includes(me.place) && `I live in ${stop(me.place)}`, stop(me.now)].filter(Boolean).join(' ');
+  const then = ['Then?', 'And then?', 'What next?', 'Keep going', 'And after that?', 'Then what?'], more = ['Such as?', 'Like what?', 'How did it go?', 'Tell me more'];
+  const chain = [];
+  if (me.hello) chain.push(['Go on', () => [words(me.hello), treat()]]);
+  if (about) chain.push([me.hello ? 'What do you do?' : 'Go on', () => [words(about)]]);
+  me.stops.forEach((b, i) => chain.push([i ? then[(i - 1) % then.length] : 'Where did it start?', () => {
+    const t = words([stop(b.title), stop([b.when, b.where].filter(Boolean).join(', ')), stop(b.say)].join(' '));
+    return [t, b.wins.length ? side(more[i % more.length], b.wins.map(stop).join(' ')) : i % 2 ? treat() : [], b.url && [Kit.link({ url: b.url, label: 'Have a look.' }), ' ']];
+  }]));
+  me.made.forEach((b, i) => chain.push([i ? ['What else did you make?', 'And?', 'Anything else?'][(i - 1) % 3] : 'Do you make things?', () => [i ? [] : words('I also make things.'), b.url ? [Kit.link({ url: b.url, label: b.title }), ': '] : words(b.title + ':'), words(stop(b.say), 3), treat()]]));
+  chain.push(['How do I reach you?', () => [words(me.ask.line), me.ask.url && [Kit.link(me.ask, { class: 'go' }), ' '], me.links.filter(l => l.url !== me.ask.url).map((l, i, a) => [i ? ' ' : 'Or: ', Kit.link(l), i < a.length - 1 ? ',' : '.']), ' ', treats.splice(0).map((t, i) => side(i ? 'And another?' : 'One last thing?', t))]]);
+
+  /* build every answer now, so the score is right from the start */
+  const answers = chain.map(([q, make]) => [q, make().flat(9)]);
+  total += chain.length; Kit.quest(total, 'asked');
+  let at = 0, next = null;
+  const put = () => { if (at >= answers.length) { next = null; return; } next = h('button', { class: 'ask next', type: 'button', onclick: go }, answers[at][0]); main.append(h('p', null, next)); };
+  const go = () => {
+    const p = next.parentElement, keys = document.activeElement === next, kids = answers[at++][1];
+    document.querySelectorAll('main p').forEach(e => e !== p && e.classList.add('old')); const hint = $('#hint'); if (hint) hint.remove();
+    p.replaceChildren(...kids.filter(Boolean)); count(); put();
+    if (keys && next) next.focus({ preventScroll: true });
+    const y = p.getBoundingClientRect().top + scrollY - innerHeight * 0.34; if (y > scrollY) scrollTo({ top: y, behavior: Kit.calm ? 'auto' : 'smooth' });
+  };
+  main.append(h('p', null, words(`Hello, I am ${stop(me.name)}`))); put();
+  main.append(h('p', { id: 'hint' }, 'Tap the marked words, or just keep scrolling.'));
+  Kit.onall = () => Kit.say('You asked everything. That is the whole story.');
+
+  /* scrolling asks the next question for you */
+  let pull = 0; const wants = d => { if ($('#facts').open || !next || performance.now() - last < 850) return; if (innerHeight + scrollY < document.documentElement.scrollHeight - innerHeight * 0.32) return; pull += d; if (pull > 60) { pull = 0; go(); } };
+  addEventListener('wheel', e => { if (e.deltaY > 0) wants(e.deltaY); }, { passive: true });
+  let ty = 0; addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true }); addEventListener('touchmove', e => { const d = ty - e.touches[0].clientY; ty = e.touches[0].clientY; if (d > 0) wants(d); }, { passive: true });
+  addEventListener('keydown', e => { if ((e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') && document.activeElement === document.body) wants(99); });
+}, { sound: true });
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relief</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14302b">
+<style>
+/* Relief. A mountain range grown from a working life: one peak for each stop, higher the longer you stayed.
+   It is drawn only in contour lines, and no two names grow the same land. Deep green, one pale line. */
+@font-face{font-family:Hanken;src:url(../../fonts/hanken.woff2);font-weight:100 900;font-display:swap}
+:root{--ground:#14302b;--ink:#efe9d9;--soft:#a9bbb0;--m:clamp(22px,4vw,60px);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+p,li,dd,b,a,h2{overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;background:var(--ground)}
+body{color:var(--ink);font:400 18px/1.52 Hanken,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;height:100lvh;display:block}
+main{position:relative}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:#efe9d980}
+a:hover{text-decoration-color:currentColor}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+::selection{background:var(--ink);color:var(--ground)}
+section{height:calc(135svh + var(--more,0px));position:relative}
+section:last-child{height:calc(100svh + var(--more,0px))}
+.t{position:fixed;inset:0 0 auto;min-height:100svh;padding:var(--m);display:flex;flex-direction:column;justify-content:center}
+.t>*{max-width:min(27rem,32vw)}
+h1{font-weight:300;font-size:min(clamp(62px,8.2vw,146px),calc(176vw / var(--all,12)));line-height:.94;letter-spacing:-.045em;margin-left:-.05em}
+.first .t{justify-content:space-between}.first .t>*{max-width:none}
+.lede{font-size:clamp(21px,1.75vw,26px);line-height:1.34;max-width:20em;text-wrap:balance}
+.role{color:var(--soft);margin-top:12px;max-width:26em}
+.when{color:var(--soft)}
+h2{font-weight:350;font-size:clamp(32px,3.3vw,52px);line-height:1.05;letter-spacing:-.03em;margin:8px 0 16px;text-wrap:balance}
+p{text-wrap:pretty}
+ul{list-style:none;margin-top:18px}li{padding:8px 0;border-top:1px solid #efe9d92e;line-height:1.36}
+.made li{padding:14px 0}.made b{display:block;font-weight:500;font-size:20px}.made span{color:var(--soft)}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:22px}
+@media(max-width:820px){
+ body{font-size:17px}.t{padding:0 22px 26px;justify-content:flex-end}.t>*{max-width:none}
+ .first .t{justify-content:flex-end;gap:16px}h1{font-size:min(19vw,calc(170vw / var(--long,7)))}h2{font-size:32px;margin:4px 0 10px}ul{margin-top:12px}.made li{padding:9px 0}
+}
+@media print{canvas{display:none}html,body{background:#fff;color:#000}section,.t{height:auto!important;min-height:0!important;position:static;display:block;opacity:1!important;visibility:visible!important;padding:8px 0}.t>*{max-width:none}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="main"></main>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+Page.start(me => {
+  const { h, $, link, clamp, lerp, ease, mouse } = Page, main = $('#main'), rest = me.links.filter(l => l.url !== me.ask.url), N = me.stops.length;
+  const sec = (cls, ...kids) => h('section', { class: cls }, h('div', { class: 't' }, kids));
+  main.append(
+    sec('first', h('h1', {}, me.name), h('div', {}, h('p', { class: 'lede' }, me.hello), h('p', { class: 'role' }, [me.role, me.place].filter(Boolean).join('. ').replace('.. ', '. ')))),
+    ...me.stops.map(o => sec('', h('p', { class: 'when' }, o.when), h('h2', {}, o.title), o.say && h('p', {}, o.say), h('p', { class: 'role' }, o.where), o.wins.length > 0 && h('ul', {}, o.wins.map(w => h('li', {}, w))), o.url && h('p', { class: 'role' }, link(o.url, 'See more')))),
+    me.made.length ? sec('made', h('h2', {}, 'Made on the way up'), h('ul', {}, me.made.map(o => h('li', {}, h('b', {}, link(o.url, o.name)), h('span', {}, o.say))))) : '',
+    sec('', h('h2', {}, me.ask.line), h('nav', {}, me.ask.url && link(me.ask.url, me.ask.label), rest.map(l => link(l.url, l.label)))));
+  const secs = [...main.children];
+
+  /* ---------- the land, grown once ---------- */
+  let seed = 7; for (const ch of me.name + me.role) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const P = Array.from({ length: 256 }, rnd), hash = (x, y) => P[(x * 57 + y * 131 + ((x * y) & 63)) & 255], noise = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = ease(x - a), v = ease(y - b); return lerp(lerp(hash(a, b), hash(a + 1, b), u), lerp(hash(a, b + 1), hash(a + 1, b + 1), u), v); };
+  const long = me.stops.map(o => (o.span ? Math.max(0.25, o.span.to - o.span.from) : 1)), most = Math.max(1, ...long), GAP = 2.7, peaks = me.stops.map((o, i) => { const s = Math.sqrt(long[i] / most); return { x: 2.6 + i * GAP, y: (i % 2 ? 1 : -1) * (0.45 + rnd() * 0.75), a: 0.5 + 0.62 * s, r: 0.72 + 0.5 * s, k: rnd() * 6 }; });
+  const WX = 5.2 + Math.max(0, N - 1) * GAP, WY = 3.1, cell = 0.075, nx = Math.ceil(WX / cell) + 1, ny = Math.ceil((WY * 2) / cell) + 1, F = new Float32Array(nx * ny);
+  const land = (x, y) => { const wx = x + (noise(x * 1.1 + 9, y * 1.1) - 0.5) * 0.75, wy = y + (noise(x * 1.1, y * 1.1 + 31) - 0.5) * 0.75; let v = 0; for (const p of peaks) { const dx = wx - p.x, dy = wy - p.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy * 1.05) / (p.r * (1 + 0.2 * Math.sin(a * 3 + p.k) + 0.1 * Math.sin(a * 5 - p.k))); v = Math.max(v, p.a * Math.exp(-(d ** 1.35) * 1.05)) + 0.16 * p.a * Math.exp(-d * d * 0.35); } return v + (noise(x * 0.75 + 3, y * 0.75 + 5) - 0.36) * 0.24 + (noise(x * 2.3, y * 2.3 + 70) - 0.5) * 0.09; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * cell, y = -WY + j * cell, edge = ease(Math.min(x, WX - x) / 1.1) * ease((WY - Math.abs(y)) / 1.1); F[j * nx + i] = i && j && i < nx - 1 && j < ny - 1 ? land(x, y) * edge - (1 - edge) * 0.2 : -1; }
+  peaks.forEach(p => { let best = -9, X = p.x, Y = p.y; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * cell, y = -WY + j * cell; if (Math.hypot(x - p.x, y - p.y) < 1.1 && F[j * nx + i] > best) { best = F[j * nx + i]; X = x; Y = y; } } p.x = X; p.y = Y; p.z = best; });
+  const top = Math.max(0.5, ...F), LV = 30, levels = [];
+  for (let l = 0; l < LV; l++) { // closed loops at one height, joined from the grid
+    const z = 0.015 + (l / LV) * (top - 0.01), at = new Map(), cut = (i, j, di, dj) => { const a = F[j * nx + i], b = F[(j + dj) * nx + i + di], t = (z - a) / (b - a); return [(i + di * t) * cell, -WY + (j + dj * t) * cell]; }, key = (i, j, v) => (j * nx + i) * 2 + v, join = (a, b, p) => at.set(a, [b, p]);
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const o = j * nx + i, c = (F[o] > z ? 1 : 0) | (F[o + 1] > z ? 2 : 0) | (F[o + nx + 1] > z ? 4 : 0) | (F[o + nx] > z ? 8 : 0); if (!c || c === 15) continue; const T = [key(i, j, 0), () => cut(i, j, 1, 0)], R = [key(i + 1, j, 1), () => cut(i + 1, j, 0, 1)], B = [key(i, j + 1, 0), () => cut(i, j + 1, 1, 0)], L = [key(i, j, 1), () => cut(i, j, 0, 1)];
+      const S = { 1: [[L, T]], 2: [[T, R]], 3: [[L, R]], 4: [[R, B]], 5: [[L, T], [R, B]], 6: [[T, B]], 7: [[L, B]], 8: [[B, L]], 9: [[B, T]], 10: [[T, R], [B, L]], 11: [[B, R]], 12: [[R, L]], 13: [[R, T]], 14: [[T, L]] }[c]; for (const [a, b] of S) join(a[0], b[0], a[1]());
+    }
+    const path = new Path2D(), box = [];
+    while (at.size) { const [first] = at.keys(); let k = first; const pts = []; while (at.has(k)) { const [n, p] = at.get(k); at.delete(k); pts.push(p); k = n; } if (pts.length < 7) continue; const m = pts.length; for (let i = 0; i < m; i++) { const p = pts[i], q = pts[(i + 1) % m], X = (p[0] + q[0]) / 2, Y = (p[1] + q[1]) / 2; if (!i) { const e = pts[m - 1]; path.moveTo((e[0] + p[0]) / 2, (e[1] + p[1]) / 2); } path.quadraticCurveTo(p[0], p[1], X, Y); } path.closePath(); box.push(m); }
+    levels.push({ z, path, five: l % 5 === 0, any: box.length });
+  }
+
+  const c = $('#c'); let G, W, H, small, gapT, gapB; Page.resize(() => { const q = secs[0].firstChild, [n1, n2] = q.children; gapT = innerWidth <= 820 ? 0 : n1.offsetTop + n1.offsetHeight; gapB = innerWidth <= 820 ? n1.offsetTop : n2.offsetTop; G = Page.canvas(c, innerWidth <= 820 ? 2 : 1.75); W = G.w; H = innerHeight; small = innerWidth <= 820; secs.forEach(e => { const up = e.firstChild.children[0].offsetTop; e.up = Math.min(up - 4, H * 0.58); e.tall = small && e !== secs[0] ? clamp((H * 0.36 - up) / (H * 0.16)) : 0; }); });
+  const place = Page.hold(secs), last = secs.length - 1, view = i => { // where the camera stands for each part: middle of view, scale, tilt
+    const all = { x: WX / 2, y: 0 }; if (i === 0) return { ...all, x: small ? 3.3 : WX / 2, s: small ? (H * 0.6) / (WY * 2) : Math.min((W * 0.99) / WX, (gapB - gapT + 30) / (WY * 2 - 0.5)), tilt: 0, sx: W * 0.5, sy: (gapT + gapB) / 2 };
+    if (i <= N) { const p = peaks[i - 1]; return { x: p.x, y: p.y, z: p.z, s: small ? W / 3.1 : Math.min(W / 5.4, H / 3.1), tilt: 0.98, sx: small ? W * 0.52 : W * 0.68, sy: small ? H * 0.2 : H * 0.36 }; }
+    return { ...all, s: small ? (W * 1.1) / WX : (W * 0.62) / WX, tilt: 0.74, sx: small ? W * 0.5 : W * 0.685, sy: small ? H * 0.24 : H * 0.52 };
+  };
+  const short = s => (s.length > 34 ? s.slice(0, 32).replace(/\s+\S*$/, '') + ' \u2026' : s); let ox = 0, oy = 0; const F2 = "Hanken,'Helvetica Neue',sans-serif";
+  Page.frame(t => {
+    place();
+    let i = 0; while (i < last && Page.y >= secs[i + 1].offsetTop) i++; const f = i < last ? clamp((Page.y - secs[i].offsetTop) / secs[i].offsetHeight) : 0, k = Page.settle(ease((f - 0.22) / 0.74)), pos = i + k, a = view(i), b = view(Math.min(last, i + 1));
+    secs.forEach((e, n) => { const d = Math.abs(pos - n), v = 1 - clamp((d - 0.08) / 0.27), q = e.firstChild; q.style.opacity = v.toFixed(3); q.style.pointerEvents = v > 0.5 ? '' : 'none'; });
+    c.style.opacity = 1 - 0.88 * lerp(secs[i].tall, secs[Math.min(last, i + 1)].tall, ease((k - 0.2) / 0.5)); // a long story gets the ground to itself
+    ox = lerp(ox, mouse.on * (mouse.x / W - 0.5), 0.05); oy = lerp(oy, mouse.on * (mouse.y / H - 0.5), 0.05);
+    const m = key => lerp(a[key], b[key], k), dip = Math.sin(Math.PI * k) * (i > 0 && i < N ? 0.16 : 0), s = Math.exp(lerp(Math.log(a.s), Math.log(b.s), k)) * (1 - dip), tilt = clamp(m('tilt') + oy * -0.22 * (m('tilt') > 0.3 ? 1 : 0.6), 0, 1.25), cos = Math.cos(tilt), sin = Math.sin(tilt) * 1.12, x = m('x'), y = m('y'), z = lerp(a.z || 0, b.z || 0, k), sx = m('sx') - ox * 34, sy = m('sy'), { g, d } = G;
+    const skew = ox * 0.32 * Math.min(1, tilt * 2); // the hand leans the land a little, taller lines more
+    const put = (X, Y, Z) => { const dx = X - x, dy = Y - y; return [sx + s * dx + skew * (Z - z) * s, sy + s * dy * cos - (Z - z) * sin * s]; };
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, G.h); g.fillStyle = '#14302b'; g.strokeStyle = '#efe9d9'; g.lineJoin = 'round';
+    for (const l of levels) { if (!l.any) continue; const [X, Y] = put(0, 0, l.z), M = [d * s, 0, 0, d * s * cos, d * X, d * Y]; g.setTransform(...M); if (sin > 0.02) { g.globalAlpha = 1; g.fill(l.path); } g.globalAlpha = (l.five ? 0.95 : 0.36 + 0.3 * (l.z / top)) * (i === 0 ? lerp(0.62, 1, k) : 1); g.lineWidth = ((l.five ? 1.35 : 0.8) * (small ? 0.85 : 1)) / s; g.save(); g.stroke(l.path); g.restore(); }
+    g.setTransform(d, 0, 0, d, 0, 0); { const up = lerp(secs[i].up, secs[Math.min(last, i + 1)].up, k), e = small ? g.createLinearGradient(0, up - H * 0.13, 0, up) : g.createLinearGradient(W * 0.31, 0, W * 0.5, 0); e.addColorStop(0, small ? '#14302b00' : '#14302b'); e.addColorStop(1, small ? '#14302b' : '#14302b00'); g.globalAlpha = small ? 1 : clamp(pos * 1.3); g.fillStyle = e; g.fillRect(0, 0, W, G.h); } const label = (p, n, v) => { if (v < 0.02) return; const [X, Y] = put(p.x, p.y, p.z), up = small ? 34 : 54; g.globalAlpha = v; g.lineWidth = 1.1; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, Y - up); g.stroke(); g.fillStyle = '#efe9d9'; g.beginPath(); g.arc(X, Y, 3, 0, 7); g.fill(); g.font = `500 ${small ? 15 : 17}px ${F2}`; g.textAlign = 'center'; const T = short((me.stops[n].where || me.stops[n].title).split(',')[0]), w = g.measureText(T).width; g.fillText(T, clamp(X, w / 2 + 10, W - w / 2 - 10), Y - up - 9); };
+    peaks.forEach((p, n) => { if (pos < N + 0.5 || N === 0) label(p, n, 1 - clamp((Math.abs(pos - 1 - n) - 0.1) / 0.3)); });
+    if (N && pos > N) { const v = ease((pos - N - 0.5) * 2); g.globalAlpha = v; g.fillStyle = '#efe9d9'; g.textAlign = 'center'; g.font = `500 ${small ? 12 : 14}px ${F2}`; let right = -99; const room = put(peaks[N - 1].x, 0, 0)[0] - put(peaks[0].x, 0, 0)[0], named = me.stops.reduce((q, o) => q + g.measureText(o.pin).width + 8, 0) < room * 1.1; peaks.forEach((p, n) => { const [X, Y] = put(p.x, p.y, p.z), T = named ? me.stops[n].pin : String(me.stops[n].span ? me.stops[n].span.year : n + 1), w = g.measureText(T).width; if (X - w / 2 < right + 4) return; right = X + w / 2; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, Y - 20); g.lineWidth = 1; g.stroke(); g.strokeStyle = '#14302b'; g.lineWidth = 5; g.strokeText(T, X, Y - 27); g.strokeStyle = '#efe9d9'; g.fillText(T, X, Y - 27); }); }
+    g.globalAlpha = 1;
+  });
+});
+</script>
+</body>
+</html>

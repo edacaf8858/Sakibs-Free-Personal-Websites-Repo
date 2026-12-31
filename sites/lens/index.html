@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lens</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f1ec">
+<style>
+/* Lens. Everything about you is on the first screen, as one list. A lens passes down it as you scroll,
+   and the line underneath opens. Nothing is hidden and nothing leaves. One typeface, one ink. */
+@font-face{font-family:Host;src:url(../../fonts/host.woff2);font-weight:300 800;font-display:swap}
+:root{--ground:#f3f1ec;--ink:#1d1b18;--soft:#66615a;--m:clamp(20px,3.4vw,54px);--c1:max(13vw,138px);--c2:62vw;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+p,li,dd,b,a,h1,h2{overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;background:var(--ground)}
+body{color:var(--ink);font:400 17px/1.5 Host,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+#stage{position:fixed;inset:0;height:100svh;overflow:hidden}
+.row{position:absolute;left:var(--m);right:var(--m);top:0;will-change:transform;overflow:clip;border-top:1px solid #1d1b1826}
+.row:first-child{border-top-color:transparent}
+.head{display:block;position:absolute;inset:0 0 auto;height:var(--h);width:100%;text-align:left;appearance:none;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.head:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.y,.w,.n{position:absolute;top:0;white-space:nowrap;transform-origin:0 0;will-change:transform}
+.y{left:0;color:var(--soft);font-variant-numeric:tabular-nums}.w{left:calc(var(--c2) - var(--m));color:var(--soft);max-width:calc(100% - var(--c2) + var(--m));overflow:hidden;text-overflow:ellipsis}
+.n{left:var(--c1);font-size:100px;line-height:1;letter-spacing:-.045em;font-weight:400}
+.body{position:absolute;left:var(--c1);top:0;right:0;display:grid;grid-template-columns:minmax(0,calc(var(--c2) - var(--c1) - var(--m) - 40px)) minmax(0,1fr);column-gap:40px;will-change:transform,opacity}
+.body p{max-width:27em;text-wrap:pretty;font-size:clamp(18px,1.5vw,22px);line-height:1.42}
+.body p+p{margin-top:12px}
+.body ul{list-style:none;color:var(--soft);line-height:1.42;padding-top:.15em}.body b{font-weight:500;color:var(--ink)}.body li+li{margin-top:6px}
+.body .s{color:var(--soft);font-size:17px}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em}
+a:hover{text-decoration-thickness:2px}a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px}
+@media(max-width:820px){
+ body{font-size:16px}:root{--c1:0px;--c2:62vw}
+ .w{display:none}.y{left:auto;right:0;transform-origin:100% 0}.body{grid-template-columns:1fr;row-gap:12px}
+}
+@media print{#stage{position:static;height:auto;overflow:visible}#room{height:0!important}.row{position:static;height:auto!important;transform:none!important;padding:8px 0;break-inside:avoid}.head,.y,.w,.n,.body{position:static;display:block;transform:none!important;opacity:1!important;visibility:visible!important;height:auto;font-size:13px;letter-spacing:0}.n{font-size:22px}}
+</style>
+</head>
+<body>
+<h1 id="h1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></h1>
+<div id="stage"></div>
+<div id="room"></div>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+Page.start(me => {
+  const { h, $, link, clamp, lerp, ease, mouse } = Page, stage = $('#stage'); $('#h1').textContent = me.name;
+  const rest = me.links.filter(l => l.url !== me.ask.url), data = [
+    { y: '', n: me.name, w: me.role, body: [h('div', {}, h('p', {}, me.hello)), h('ul', {}, me.role && h('li', {}, me.role), me.place && h('li', {}, me.place))] },
+    ...me.stops.map(o => ({ y: o.when.length > 15 && o.span ? (o.span.year === o.span.end ? String(o.span.year) : `${o.span.year} to ${o.span.end}`) : o.when, n: o.title, w: o.where, s: o.span && String(o.span.year), body: [h('div', {}, o.say && h('p', {}, o.say), o.url && h('p', { class: 's' }, link(o.url, 'See more'))), h('ul', {}, o.where && h('li', {}, h('b', {}, o.where)), o.wins.map(w => h('li', {}, w)))] })),
+    ...me.made.map(o => ({ y: 'Made', n: o.name, w: o.url.replace(/^https?:\/\/(www\.)?|\/$/g, ''), body: [h('p', {}, o.say), o.url ? h('ul', {}, h('li', {}, link(o.url, o.url.replace(/^https?:\/\/(www\.)?|\/$/g, '')))) : ''] })),
+    ...(me.more.length ? [{ y: 'Also', n: 'A few more things', w: me.love.slice(0, 2).join(', '), body: [h('div', {}, me.more.slice(0, 3).map(s => h('p', {}, s)))] }] : []),
+    { y: 'Contact', n: 'Say hello', w: me.ask.label, body: [h('div', {}, me.ask.more && h('p', {}, me.ask.more), h('p', {}, h('nav', {}, me.ask.url && link(me.ask.url, me.ask.label), rest.map(l => link(l.url, l.label)))))] }];
+  const rows = data.map((d, i) => { const y = h('span', { class: 'y' }, innerWidth <= 820 && d.s ? d.s : d.y), n = h('span', { class: 'n' }, d.n), w = h('span', { class: 'w' }, d.w), head = h('button', { class: 'head', type: 'button', 'aria-label': [d.n, d.w, d.y].filter(Boolean).join(', '), onclick: () => scrollTo({ top: i * step, behavior: Page.calm ? 'auto' : 'smooth' }) }, y, n, w), body = h('div', { class: 'body' }, d.body), el = h('div', { class: 'row' }, head, body); head.addEventListener('focus', () => head.matches(':focus-visible') && scrollTo(0, i * step)); stage.append(el); return { el, head, y, n, w, body, bump: 0 }; });
+  let H, W, step, room, small, pad; const N = rows.length;
+  Page.resize(() => { H = innerHeight; W = stage.clientWidth; small = innerWidth <= 820; pad = small ? 16 : 26; step = small ? H * 0.5 : 330; $('#room').style.height = (N - 1) * step + H + 'px'; rows.forEach(r => { const o = small ? W - 40 : W * 0.93 - parseFloat(getComputedStyle(stage).getPropertyValue('--c1') || 0); const x = r.n.offsetLeft, m = r.el.offsetLeft; r.wide = r.n.offsetWidth; r.big = Math.min(small ? 0.62 : 1.18, (W - m * 2 - x) / r.wide); r.tall = r.body.offsetHeight; }); });
+  Page.frame((t, dt) => {
+    const at = Page.settle(clamp(Page.y / step, 0, N - 1)), flat = Math.round(at), pull = at + Math.sin((at - flat) * Math.PI * 2) * -0.1; // it settles a little on each line
+    const foc = rows.map((r, i) => Math.max(0, 1 - Math.abs(i - pull)) ** 1.3), near = rows.map((r, i) => Math.exp(-Math.abs(i - pull) * 0.62));
+    const open = rows.reduce((s, r, i) => s + foc[i] * (r.big * 100 + r.tall + (small ? 44 : 74)), 0) / Math.max(0.001, foc.reduce((a, b) => a + b, 0)), avail = H - pad * 2, least = Math.max(small ? 19 : 21, Math.min(38, (avail - open) / (N - 1) * 0.72)), spare = Math.max(0, avail - open - least * (N - 1)), sum = near.reduce((s, v, i) => s + v * (1 - foc[i]), 0) || 1;
+    let y = pad, scale = 1; const hs = rows.map((r, i) => foc[i] * open + (1 - foc[i]) * least + (spare * near[i] * (1 - foc[i])) / sum), total = hs.reduce((a, b) => a + b, 0); const slack = avail - total, focal = foc.reduce((a, b) => a + b, 0); if (Math.abs(slack) > 0.5) hs.forEach((v, i) => (hs[i] = v + (slack * foc[i]) / focal));
+    const over = clamp((hs[flat] - open) / 2, 0, 200);
+    rows.forEach((r, i) => {
+      const hh = hs[i], hot = mouse.on > 0.02 && mouse.seen && mouse.ty > y && mouse.ty < y + hh && foc[i] < 0.4; r.bump = lerp(r.bump, hot ? 1 : 0, Page.calm ? 1 : 1 - Math.exp(-dt * 14)); const f = foc[i], idle = Math.min(Math.min(hh * 0.68, small ? 21 : 34) / 100, ((small ? W - 96 : W * 0.46) - 0) / r.wide), s = Math.min(r.big, lerp(idle, r.big, f) * (1 + r.bump * 0.12)), top = lerp((hh - s * 100) / 2, small ? 16 : 22, f), tiny = lerp(clamp(hh * 0.5, 11, 17) / 17, 1, f), big = s * 100;
+      r.el.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; r.el.style.height = hh.toFixed(1) + 'px'; r.head.style.setProperty('--h', hh.toFixed(1) + 'px'); r.n.style.transform = `translate(${(r.bump * 10).toFixed(1)}px,${top.toFixed(2)}px) scale(${s.toFixed(4)})`; const dim = lerp(0.62 + 0.38 * near[i], 1, Math.max(f, r.bump)); r.n.style.opacity = dim.toFixed(3);
+      const ty = lerp((hh - 25.5 * tiny) / 2, top + big * 0.5 - 25.5 * tiny / 2, 1); r.y.style.transform = `translateY(${ty.toFixed(1)}px) scale(${tiny.toFixed(3)})`; r.y.style.opacity = small ? (1 - f).toFixed(3) : 1; r.w.style.transform = `translateY(${ty.toFixed(1)}px) scale(${tiny.toFixed(3)})`; const wash = clamp(((W * (small ? 1 : 0.62)) - r.el.offsetLeft - r.n.offsetLeft - s * r.wide) / 30); r.w.style.opacity = (wash * (1 - clamp(f * 2.5))).toFixed(3);
+      const b = ease((f - 0.45) / 0.5); r.body.style.opacity = b.toFixed(3); r.body.style.visibility = b > 0.01 ? 'visible' : 'hidden'; r.body.style.transform = `translateY(${(top + big + (small ? 14 : 24)).toFixed(1)}px)`; r.body.style.pointerEvents = b > 0.5 ? '' : 'none'; y += hh;
+    });
+  });
+});
+</script>
+</body>
+</html>

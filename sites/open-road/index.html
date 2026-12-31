@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open road</title>
+<!-- Scroll drives a coast road. Every stop is a road sign. Steer to pick up souvenirs. -->
+<style>
+@font-face{font-family:Overpass;src:url(../../fonts/overpass-700.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Overpass;src:url(../../fonts/overpass-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Yellowtail;src:url(../../fonts/yellowtail.woff2);font-display:swap}
+:root{--accent:#f2452f;--sign:#00674b;--kit-bg:#fff;--kit-ink:#12303a;--kit-round:8px;--kit-font:Overpass,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#7fd6df}
+body{margin:0;color:#fff;font:500 18px/1.42 Overpass,sans-serif;overflow-x:clip}
+#road{position:fixed;inset:0;width:100%;height:100%;height:100lvh}
+#hero,.sign{position:fixed;left:50%;top:0;will-change:transform}
+#hero{width:min(1080px,92vw);margin-left:calc(min(1080px,92vw)/-2);top:max(64px,9vh);text-align:center;transform-origin:50% 90%}
+#hero h1{font:400 100px/1 Yellowtail,cursive;margin:0;color:#fff;text-shadow:0 .035em 0 var(--accent),0 .07em 0 #0c4a5b;padding:0 10px}
+#hero p{margin:8px auto 0;font-weight:700;font-size:clamp(19px,2.3vw,25px);line-height:1.3;max-width:23em;color:#0b3440;text-wrap:balance}
+#hero .from{font-size:18px;margin:0 auto 4px}
+.sign{width:min(620px,calc(100vw - 32px));margin-left:calc(min(620px,100vw - 32px)/-2);background:var(--sign);border-radius:16px;padding:20px 26px 18px;box-shadow:inset 0 0 0 5px var(--sign),inset 0 0 0 8px #fff;visibility:hidden}
+.sign h2{font-size:clamp(29px,4.4vw,46px);line-height:1.04;margin:4px 0 8px;letter-spacing:-.015em;text-wrap:balance}
+.sign p{margin:0 0 8px}.sign .top{display:flex;gap:12px;align-items:center;font-weight:700;font-size:17px;line-height:1.2;margin:0}
+.shield{flex:none;min-width:38px;height:38px;display:grid;place-items:center;padding:3px 8px 0;background:#fff;color:#111;border-radius:7px 7px 19px 19px;font-size:19px}
+.sign ul{list-style:none;margin:8px 0 6px;padding:8px 0 0;border-top:2px solid #ffffff66;font-weight:700;font-size:17px;line-height:1.3}.sign li{padding:3px 0}
+.sign a{color:#fff;font-weight:700;display:inline-block;padding:8px 14px 8px 0}
+.sign.made{--sign:#7a4a21}.sign.last{--sign:#ffc928;color:#22190a;text-align:center;box-shadow:inset 0 0 0 5px var(--sign),inset 0 0 0 8px #22190a}
+.sign.last a{color:#22190a;margin:0 8px;padding:8px 2px}.sign.last a.go{background:#22190a;color:#ffc928;border-radius:8px;padding:15px 24px 12px;font-size:20px;text-decoration:none;margin:6px 0}
+.track{pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="road" aria-hidden="true"></canvas>
+<header id="hero"></header>
+<main></main>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, $, clamp, span, lerp, ramp, seed, dwell, sound } = Kit;
+  const N = me.beats.length, L = 15000, HOLD = 2700, SEG = 200, R = seed(me.name);
+
+  /* the words: a hello in the sky, then one sign per stop */
+  const thin = innerWidth < 600 && me.last, nm = (thin ? [me.first, me.last] : [me.name]).map(t => h('span', null, t));
+  $('#hero').append(h('p', { class: 'from' }, 'Greetings from'), h('h1', null, nm.map(n => h('div', null, n))), h('p', null, me.hello || me.role));
+  nm.forEach(n => Kit.fit(n, thin ? 0.5 : 0.86));
+  const signs = me.beats.map((b, i) => h('article', { class: 'sign ' + b.kind }, h('p', { class: 'top' }, h('span', { class: 'shield' }, i + 1), h('span', null, [b.when, b.where].filter(Boolean).join(', ') || 'Roadside attraction')),
+    h('h2', null, b.title), h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && Kit.link({ url: b.url, label: 'Take this exit' })));
+  signs.push(h('article', { class: 'sign last' }, h('p', null, 'You have arrived'), h('h2', null, me.ask.line), me.ask.url && h('p', null, Kit.link(me.ask, { class: 'go' })), me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l))));
+  $('main').append(...signs);
+  Kit.track((N + 1) * 1.7 + 1);
+
+  /* souvenirs on the road, in between the signs */
+  const things = me.treats.map((text, i) => ({ text, i, lane: [-0.55, 0.5, 0][Math.floor(R() * 3)], z: lerp(L * 0.55, (N + 0.6) * L, me.treats.length > 1 ? i / (me.treats.length - 1) : 0.4) + 5200, got: 0 }));
+  if (things.length) Kit.quest(things.length, 'souvenirs');
+
+  /* the land */
+  const cx = z => 2600 * Math.sin(z * 0.00021) + 1500 * Math.sin(z * 0.00049 + 1), hill = z => 420 * Math.sin(z * 0.00033) + 240 * Math.sin(z * 0.00083 + 2);
+  const green = Array.from({ length: 900 }, (_, i) => { const side = R() < 0.62 ? 1 : -1; return { side, off: side > 0 ? 1.5 + R() * 4.4 : -(1.35 + R() * 0.7), kind: side > 0 ? ['palm', 'palm', 'bush', 'bush', 'house', 'pole'][Math.floor(R() * 6)] : ['palm', 'brolly', 'bush'][Math.floor(R() * 3)], s: 0.8 + R() * 0.5, hue: Math.floor(R() * 4), on: R() < 0.55 }; });
+  const g = Kit.canvas($('#road'), null, 1.75);
+  let steer = 0, want = 0, key = 0, speed = 0, lastPos = 0;
+  Kit.mouse(e => { want = clamp((e.clientX / g.w - 0.5) * 2.4, -1, 1); });
+  addEventListener('touchmove', e => { want = clamp((e.touches[0].clientX / g.w - 0.5) * 2.4, -1, 1); }, { passive: true });
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') key = -1; if (e.key === 'ArrowRight') key = 1; });
+  addEventListener('keyup', e => { if (/Arrow(Left|Right)/.test(e.key)) key = 0; });
+
+  const sprites = {
+    palm(x, X, Y, u, s) { x.strokeStyle = '#8a5a3a'; x.lineWidth = u * 60; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + u * 60, Y - u * 700, X + u * 210, Y - u * 1250); x.stroke(); const tx = X + u * 210, ty = Y - u * 1250; for (let i = 0; i < 7; i++) { const a = -2.9 + i * 0.44; x.fillStyle = i % 2 ? '#1f7a4c' : '#2a955c'; x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(tx + Math.cos(a) * u * 420, ty + Math.sin(a) * u * 520, tx + Math.cos(a) * u * 720, ty + Math.sin(a) * u * 260 + u * 190); x.quadraticCurveTo(tx + Math.cos(a) * u * 380, ty + Math.sin(a) * u * 300, tx, ty); x.fill(); } },
+    bush(x, X, Y, u, s) { x.fillStyle = '#1f7a4c'; for (const [a, b, r] of [[-170, 120, 190], [150, 110, 180], [0, 230, 210]]) { x.beginPath(); x.arc(X + a * u, Y - b * u, r * u, 0, 7); x.fill(); } x.fillStyle = '#48b06d'; x.beginPath(); x.arc(X - 50 * u, Y - 300 * u, 110 * u, 0, 7); x.fill(); },
+    house(x, X, Y, u, s) { const c = ['#fff4dc', '#ffb7a1', '#ffe07a', '#bfe9ea'][s.hue]; x.fillStyle = c; x.fillRect(X - 420 * u, Y - 560 * u, 840 * u, 560 * u); x.fillStyle = '#0002'; x.fillRect(X + 120 * u, Y - 560 * u, 300 * u, 560 * u); x.fillStyle = '#c9402b'; x.beginPath(); x.moveTo(X - 500 * u, Y - 540 * u); x.lineTo(X, Y - 900 * u); x.lineTo(X + 500 * u, Y - 540 * u); x.fill(); x.fillStyle = '#24566b'; x.fillRect(X - 300 * u, Y - 400 * u, 160 * u, 170 * u); x.fillRect(X - 60 * u, Y - 330 * u, 150 * u, 330 * u); },
+    pole(x, X, Y, u) { x.fillStyle = '#5a4636'; x.fillRect(X - 22 * u, Y - 1300 * u, 44 * u, 1300 * u); x.fillRect(X - 260 * u, Y - 1200 * u, 520 * u, 40 * u); },
+    brolly(x, X, Y, u, s) { x.fillStyle = '#fff'; x.fillRect(X - 14 * u, Y - 480 * u, 28 * u, 480 * u); for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#fff' : ['#f2452f', '#ffc928', '#1b8fb3', '#ff7fa5'][s.hue]; x.beginPath(); x.moveTo(X, Y - 640 * u); x.arc(X, Y - 420 * u, 330 * u, Math.PI + (i * Math.PI) / 6, Math.PI + ((i + 1) * Math.PI) / 6); x.fill(); } },
+  };
+  const car = (x, X, Y, u, lean, t) => {
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f2452f';
+    x.save(); x.translate(X, Y); x.rotate(lean * 0.03); x.scale(u, u);
+    const box = (a, b, w, hh, r, c) => { x.fillStyle = c; x.beginPath(); x.roundRect(a, b, w, hh, r); x.fill(); };
+    x.fillStyle = '#0003'; x.beginPath(); x.ellipse(0, 2, 118, 13, 0, 0, 7); x.fill();
+    box(-96, -30, 34, 32, 6, '#1b1b22'); box(62, -30, 34, 32, 6, '#1b1b22');
+    box(-62, -112, 124, 52, 16, '#24323a'); box(-56, -107, 112, 40, 12, '#a9e4ea');
+    for (const [a, c] of [[-26, '#5b3423'], [26, '#2a2230']]) { x.fillStyle = c; x.beginPath(); x.arc(a + lean * 4, -84, 15, 0, 7); x.fill(); box(a - 17, -78, 34, 30, 9, '#e9d8bd'); }
+    x.fillStyle = '#ffc928'; x.beginPath(); x.moveTo(26, -74); x.quadraticCurveTo(52 + Math.sin(t * 9) * 5, -86, 78, -72 + Math.sin(t * 11) * 6); x.lineTo(74, -62 + Math.sin(t * 11) * 6); x.quadraticCurveTo(50, -72, 26, -66); x.fill();
+    box(-108, -66, 216, 48, 20, acc); box(-108, -66, 216, 15, 12, '#ffffff38'); box(-104, -26, 208, 11, 5, '#e8edf0');
+    box(-94, -52, 32, 18, 9, '#ffd9d2'); box(62, -52, 32, 18, 9, '#ffd9d2'); box(-90, -48, 18, 10, 5, '#a11'); box(72, -48, 18, 10, 5, '#a11');
+    box(-30, -46, 60, 20, 4, '#fff'); x.fillStyle = '#12303a'; x.font = '700 15px Overpass,sans-serif'; x.textAlign = 'center'; x.fillText(me.first.toUpperCase().slice(0, 7), 0, -31, 54);
+    x.restore();
+  };
+
+  Kit.frame((t, dt) => {
+    const x = g.x, W = g.w, H = g.h, p = Kit.p, U = Math.max(W, H * 0.72) / 2, hz = H * 0.5;
+    const pos = dwell(p * (N + 1), 0.36), cam = pos * L, step = (pos - lastPos) / Math.max(dt, 0.001);
+    speed = lerp(speed, Math.min(3, Math.abs(step) * 3), 0.08); lastPos = pos;
+    want = key ? clamp(want + key * dt * 3, -1, 1) : want; steer = lerp(steer, want, 1 - Math.pow(0.01, dt));
+
+    /* sky, sun, sea */
+    let gr = x.createLinearGradient(0, 0, 0, hz + 10);
+    gr.addColorStop(0, ramp([[0, '#38b6cf'], [0.55, '#4aa7c4'], [1, '#5b4f94']], p)); gr.addColorStop(1, ramp([[0, '#d9f5ee'], [0.55, '#ffe2a8'], [1, '#ff9d6b']], p));
+    x.fillStyle = gr; x.fillRect(0, 0, W, hz + 10);
+    const sx = W * 0.2, sy = lerp(hz - H * 0.3, hz - H * 0.03, p), sr = Math.min(W, H) * 0.075;
+    x.fillStyle = ramp([[0, '#fff7cf'], [1, '#ffd45e']], p); x.beginPath(); x.arc(sx, sy, sr, 0, 7); x.fill();
+    x.fillStyle = '#ffffffb0'; for (let i = 0; i < 5; i++) { const cxx = ((i * 0.27 * W + t * 5 - cam * 0.004 * (1 + i * 0.1)) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, cy = H * (0.07 + ((i * 37) % 30) / 100), k = 0.5 + (i % 3) * 0.3; x.beginPath(); x.roundRect(cxx, cy, 150 * k, 17 * k, 9); x.roundRect(cxx + 34 * k, cy - 13 * k, 78 * k, 26 * k, 13); x.fill(); }
+    gr = x.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, ramp([[0, '#2fa9c0'], [1, '#d97a68']], p)); gr.addColorStop(1, ramp([[0, '#0d7f9d'], [1, '#6a4a86']], p));
+    x.fillStyle = gr; x.fillRect(0, hz, W, H - hz);
+    x.fillStyle = '#ffffff70'; for (let i = 0; i < 34; i++) { const yy = hz + 3 + (i / 34) ** 2 * (H - hz), w = 10 + (i * 5); x.fillRect(sx - w / 2 + Math.sin(t * 1.4 + i * 1.7) * 9 - ((i * 71) % 60 - 30) * (i / 12), yy, w, 1.5); }
+    const c0 = cx(cam), tan = (cx(cam + HOLD) - c0) / HOLD;
+    x.fillStyle = ramp([[0, '#4b9c86'], [1, '#6b4f7d']], p); x.beginPath(); x.moveTo(W, hz + 2); for (let i = 0; i <= 30; i++) { const xx = W * (1.02 - (i / 30) * 0.62), k = i / 30; x.lineTo(xx, hz + 2 - (1 - k) * H * 0.13 * (0.65 + 0.35 * Math.sin((xx + tan * 900) * 0.013) + 0.2 * Math.sin((xx + tan * 900) * 0.031))); } x.fill();
+
+    /* the road, far to near */
+    const D = Math.min(1.75, devicePixelRatio || 1), camY = hill(cam) + 1050, base = Math.floor(cam / SEG), RW = 1500;
+    const pr = z => { const d = z - cam, s = 0.92 / d; return { X: W / 2 + s * (cx(z) - c0 - tan * d) * U, Y: Math.round((hz - s * (hill(z) - camY) * U) * D) / D, s: s * U, d }; };
+    const quad = (a, b, l, r, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(a.X + l * a.s, a.Y); x.lineTo(a.X + r * a.s, a.Y); x.lineTo(b.X + r * b.s, b.Y + 1.2); x.lineTo(b.X + l * b.s, b.Y + 1.2); x.fill(); };
+    const gA = ramp([[0, '#7cc56a'], [0.6, '#a3bb58'], [1, '#7d7a5c']], p), gB = ramp([[0, '#72bb61'], [0.6, '#99b04f'], [1, '#747155']], p), sand = ramp([[0, '#ffe6ad'], [1, '#e9a884']], p), foam = '#fff';
+    let far = pr((base + 130) * SEG), shown = null;
+    for (let n = 129; n >= 1; n--) {
+      const i = base + n, a = pr(i * SEG); if (a.d < 160) break;
+      const b = far; far = a;
+      if (a.Y >= b.Y - 1) {
+        quad(b, a, -4200 + 200 * Math.sin(i * 0.3 + t), 0, foam); quad(b, a, -4000 + 200 * Math.sin(i * 0.3 + t), 0, sand); quad(b, a, 0, 60000, (i >> 2) % 2 ? gA : gB);
+        quad(b, a, -RW - 170, RW + 170, (i >> 1) % 2 ? '#fff' : '#e0533f'); quad(b, a, -RW, RW, (i >> 2) % 2 ? '#59626e' : '#545d69');
+        if ((i >> 2) % 2) quad(b, a, -26, 26, '#ffe08a'); quad(b, a, -RW + 90, -RW + 130, '#fff'); quad(b, a, RW - 130, RW - 90, '#fff');
+      }
+      const s = green[i % green.length]; if (s.on && i % 3 === 0 && (i > 105 || s.kind === 'bush' || s.kind === 'brolly')) sprites[s.kind](x, a.X + s.off * RW * a.s * 1.05, a.Y, a.s * s.s * 1.25, s);
+      for (const o of things) if (!o.got && Math.floor(o.z / SEG) === i) {
+        const X = a.X + o.lane * RW * a.s, u = a.s * 1.5, Y = a.Y - u * (260 + 40 * Math.sin(t * 4));
+        x.fillStyle = '#0003'; x.beginPath(); x.ellipse(X, a.Y, u * 170, u * 34, 0, 0, 7); x.fill();
+        x.save(); x.translate(X, Y); x.rotate(Math.sin(t * 3) * 0.12); x.fillStyle = '#fff'; x.fillRect(-u * 190, -u * 130, u * 380, u * 260); x.fillStyle = '#ff7fa5'; x.fillRect(-u * 165, -u * 105, u * 330, u * 210); x.fillStyle = '#ffe07a'; x.beginPath(); x.arc(0, u * 20, u * 70, 0, 7); x.fill(); x.fillStyle = '#1b8fb3'; x.fillRect(-u * 165, u * 20, u * 330, u * 85); x.restore();
+      }
+      signs.forEach((e, k) => { if (Math.floor(((k + 1) * L + HOLD) / SEG) === i) { const u = a.s; x.fillStyle = '#7b8791'; x.fillRect(a.X - (RW + 420) * u, a.Y - 2300 * u, 90 * u, 2300 * u); x.fillRect(a.X + (RW + 330) * u, a.Y - 2300 * u, 90 * u, 2300 * u); x.fillRect(a.X - (RW + 420) * u, a.Y - 2330 * u, (RW * 2 + 840) * u, 80 * u); } });
+    }
+    for (const o of things) if (!o.got && Math.abs(o.z - cam - 900) < 500 && Math.abs(o.lane - steer * 0.75) < 0.36) { o.got = 1; Kit.find('s' + o.i); Kit.say(o.text); }
+
+    /* signs hang over the road and stop at a readable size */
+    signs.forEach((e, k) => {
+      const d = (k + 1) * L + HOLD - cam, s = HOLD / d, on = d > 700 && d < 26000 && s < 1.9;
+      const v = on ? 'visible' : 'hidden'; if (e.style.visibility !== v) { e.style.visibility = v; }
+      if (!on) return;
+      const a = pr((k + 1) * L + HOLD), hh = e.offsetHeight, restY = clamp(hz * 0.98 - hh / 2, 62 + hh / 2, H * 0.62), y = hz - (hz - restY) * s;
+      e.style.transform = `translate(${lerp(a.X - W / 2, 0, span(s, 0.2, 0.9)) * (s < 1 ? 1 : 0)}px,${y - hh / 2}px) scale(${s})`; e.style.opacity = s > 1.15 ? 1 - span(s, 1.15, 1.7) : 1; e.style.pointerEvents = Math.abs(s - 1) < 0.2 ? 'auto' : 'none';
+    });
+    const u0 = span(pos, 0, 0.42), H1 = $('#hero'); H1.style.transform = `scale(${1 + u0 * 1.4}) translateY(${-u0 * 30}vh)`; H1.style.opacity = 1 - span(u0, 0.4, 1); H1.style.visibility = u0 >= 1 ? 'hidden' : 'visible';
+
+    const cu = clamp(W / 700, 0.72, 1.25), lean = clamp((want - steer) * 3, -1, 1);
+    car(x, W / 2 + steer * Math.min(W * 0.3, 330), H - (W < 700 ? 26 : 30) - Math.abs(Math.sin(t * 22)) * speed * 1.2, cu, lean, t * (0.3 + speed));
+    if (sound.on && speed > 0.15 && Math.random() < 0.25) sound.tone(58 + speed * 26, 0.12, 'sawtooth', 0.03);
+  });
+}, { sound: true });
+</script>
+</body>
+</html>

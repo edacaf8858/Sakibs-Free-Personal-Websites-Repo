@@ -1,0 +1,45 @@
+The fonts in this folder are cut-down (Latin only) copies of open fonts from Google Fonts.
+All are under the SIL Open Font License 1.1 (https://openfontlicense.org), except Yellowtail,
+which is under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+atkinson-hyperlegible: Copyright 2020 Braille Institute of America, Inc.
+bangers: Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+caprasimo: Copyright 2023 The Caprasimo Project Authors (https://github.com/docrepair-fonts/caprasimo-fonts).
+comic-neue: Copyright 2014 The Comic Neue Project Authors (https://github.com/crozynski/comicneue)
+familjen-grotesk: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)
+gloock: Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+grandstander: Copyright 2020 The Grandstander Project Authors (https://github.com/Etcetera-Type-Co/Grandstander)
+kanit: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)
+karla: Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)
+nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+overpass: Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)
+jersey-15: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+schibsted-grotesk: Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
+shrikhand: Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+unbounded: Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+big-shoulders-display: Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+yellowtail: Copyright Astigmatic (Brian J. Bonislawsky)
+hanken-grotesk: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+jost: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+shantell-sans: Copyright 2022 The Shantell Sans Project Authors (https://github.com/arrowtype/shantell-sans)
+zen-maru-gothic: Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-marugothic)
+shippori-mincho: Copyright 2021 The Shippori Mincho Project Authors (https://github.com/fontdasu/ShipporiMincho)
+
+For the sleek sites. Mona Sans, Marcellus and any other font with a Reserved Font Name are unmodified.
+archivo-wide-800, archivo-text: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+albert: Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans)
+geist: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+instrument: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+suse: Copyright 2025 The SUSE Project Authors (https://github.com/SUSE/suse-font)
+barlow: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+fragment-mono: Copyright 2022 The Fragment Mono Project Authors (https://github.com/weiweihuanghuang/fragment-mono)
+funnel: Copyright 2024 The Funnel Project Authors (https://github.com/Dicotype/Funnel)
+hanken: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+hedvig: Copyright 2023 The Hedvig Letters Project Authors (https://github.com/KanonFoundry/HedvigLetters)
+host: Copyright 2023 The Host Grotesk Project Authors (https://github.com/Element-Type/HostGrotesk)
+marcellus: Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Names "Marcellus"
+mona: Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
+newsreader: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+ysabeau: Copyright 2023 The Ysabeau Project Authors (https://github.com/CatharsisFonts/Ysabeau)
+
+The coastlines in sites/meridian are from Natural Earth (public domain).

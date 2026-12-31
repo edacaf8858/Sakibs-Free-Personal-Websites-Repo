@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Engraved</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef0ee">
+<style>
+/* Engraved. Everything large on this page is cut from one set of ruled lines, the way a banknote is.
+   One ink, one typeface. The lines swell into a name, a year, a project, then lie flat again. */
+@font-face{font-family:Wide;src:url(../../fonts/archivo-wide-800.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:Archivo;src:url(../../fonts/archivo-text.woff2);font-weight:400 600;font-display:swap}
+:root{--ground:#eef0ee;--ink:#12201c;--soft:#52605b;--accent:var(--ink);color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+p,li,dd,b,a,h1,h2{overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;background:var(--ground)}
+body{color:var(--ink);font:400 18px/1.55 Archivo,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+::selection{background:var(--ink);color:var(--ground)}
+canvas{position:fixed;inset:0;width:100%;height:100lvh;pointer-events:none;z-index:1}
+main{position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.open{height:100svh;position:relative;z-index:2}
+.open>div{position:absolute;inset:auto 48px 40px;display:grid;grid-template-columns:1fr 2fr auto;gap:40px;align-items:end}
+.open p{text-wrap:balance}
+.open .hello{font-size:clamp(20px,1.75vw,26px);line-height:1.32;letter-spacing:-.008em;max-width:25em}
+.open small,.where{font-size:16px;line-height:1.45;color:var(--soft)}
+.open small b{display:block;font-weight:500;color:var(--ink)}
+.open nav{display:flex;gap:22px;font-size:16px}
+section{margin-left:55%;padding-right:48px;min-height:104svh;display:flex;flex-direction:column;justify-content:center;max-width:none}
+section>*{max-width:30rem}
+h2{font-weight:500;font-size:clamp(30px,3vw,44px);line-height:1.08;letter-spacing:-.022em;text-wrap:balance}
+.where{margin-top:12px}
+.say{margin-top:24px;font-size:20px;line-height:1.5;text-wrap:pretty}
+ul{list-style:none;margin-top:28px}
+li{padding:11px 0;border-top:1px solid #12201c2e;font-size:17px;line-height:1.4}
+li:last-child{border-bottom:1px solid #12201c2e}
+.go{margin-top:26px}
+.end .say{font-size:clamp(24px,2.2vw,32px);line-height:1.28;letter-spacing:-.014em;margin-top:0}
+.end nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:40px;font-size:17px}
+.end a.big{display:inline-block;margin-top:32px;background:var(--ink);color:var(--ground);text-decoration:none;font-weight:500;padding:15px 24px}
+.end a.big:hover{background:#2b3d37}
+@media(max-width:820px){
+ body{font-size:17px}
+ .open>div{inset:auto 22px 26px;grid-template-columns:1fr;gap:14px}
+ .open .hello{font-size:20px}.open nav{display:none}
+ section{margin-left:0;padding:46svh 22px 0;min-height:94svh;justify-content:flex-start}
+ h2{font-size:31px}.say{font-size:18px;margin-top:16px}ul{margin-top:20px}
+ .end{padding-bottom:60px}
+}
+@media print{canvas{display:none}.open{height:auto}.open>div{position:static;display:block}.sr{position:static;width:auto;height:auto;clip-path:none;font-size:32px}section{margin:0;min-height:0;padding:14px 0;display:block}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="main"></main>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+Page.start(me => {
+  const { h, link, clamp, lerp, ease, mouse } = Page, main = Page.$('#main');
+  const cut = s => s.normalize('NFC').toUpperCase();
+  const stop = (o, i) => h('section', { id: 's' + i, 'data-word': o.span ? o.span.year : cut(o.title.split(/\s+/)[0]) }, h('h2', {}, o.title), h('p', { class: 'where' }, [o.where, o.when].filter(Boolean).join(', ')), o.say && h('p', { class: 'say' }, o.say), o.wins.length > 0 && h('ul', {}, o.wins.map(w => h('li', {}, w))), o.url && h('p', { class: 'go' }, link(o.url, 'See more')));
+  main.append(...[
+    h('header', { class: 'open' }, h('h1', { class: 'sr' }, me.name), h('div', {}, h('small', {}, me.role && h('b', {}, me.role), me.place), h('p', { class: 'hello' }, me.hello), h('nav', {}, me.stops.length > 0 && h('a', { href: '#s0' }, 'Work'), me.made.length > 0 && h('a', { href: '#made' }, 'Made'), h('a', { href: '#hello' }, 'Contact')))),
+    ...me.stops.map(stop),
+    ...me.made.map((o, i) => h('section', { id: i ? null : 'made', 'data-word': cut(o.name.split(/\s+/).find(w => !/^(the|a|an)$/i.test(w)) || o.name) }, h('h2', {}, o.name), o.say && h('p', { class: 'say' }, o.say), o.url && h('p', { class: 'go' }, link(o.url, 'Visit')))),
+    h('section', { id: 'hello', class: 'end', 'data-word': 'HELLO' }, h('p', { class: 'say' }, me.ask.line), me.ask.url && h('p', {}, link(me.ask.url, me.ask.label, { class: 'big' })), me.links.length > 0 && h('nav', {}, me.links.filter(l => l.url !== me.ask.url).map(l => link(l.url, l.label)))),
+  ]);
+
+  /* the ruled lines */
+  const c = Page.$('#c'), parts = [...main.children], ink = me.accent || '#12201c';
+  let G, W, H, tall, pitch, step, L, S, plates, dirty = true, edge, floor;
+  const plate = draw => { // how much ink each piece of each line carries, 0 to 1
+    const K = 5, o = document.createElement('canvas'); o.width = S; o.height = L * K; const g = o.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.setTransform(1 / step, 0, 0, K / pitch, 0, 0); draw(g);
+    const d = g.getImageData(0, 0, S, L * K).data, m = new Float32Array(S * L);
+    for (let l = 0; l < L; l++) for (let x = 0; x < S; x++) { let a = 0; for (let k = 0; k < K; k++) a += d[((l * K + k) * S + x) * 4 + 3]; m[l * S + x] = a / K / 255; }
+    for (let l = 0; l < L; l++) { let p = m[l * S]; for (let x = 1; x < S - 1; x++) { const q = m[l * S + x]; m[l * S + x] = p * 0.25 + q * 0.5 + m[l * S + x + 1] * 0.25; p = q; } } // strokes taper instead of ending dead
+    return m;
+  };
+  const set = (g, word, x, y, w, hh) => { // a word cut to fill a box, sat in its middle
+    g.font = '800 200px Wide,Archivo,sans-serif'; g.textBaseline = 'alphabetic'; const m = g.measureText(word), bw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, bh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, k = Math.min(w / bw, hh / bh);
+    g.save(); g.translate(x + (w - bw * k) / 2, y + (hh - bh * k) / 2); g.scale(k, k); g.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent); g.restore(); return bh * k;
+  };
+  Page.resize(() => {
+    G = Page.canvas(c); W = G.w; H = G.h; tall = innerWidth <= 820; pitch = clamp(H / 104, 5.4, 9.5); if (tall) pitch = 5.2; step = tall ? 2.5 : 3.5; L = Math.ceil(H / pitch) + 1; S = Math.ceil(W / step) + 1;
+    const names = me.words.map(cut), view = innerHeight, foot = Page.$('.open>div').offsetHeight + (tall ? 50 : 86), m = tall ? 20 : 48;
+    plates = parts.map((e, i) => plate(g => {
+      if (i) { const w = String(e.dataset.word); tall ? set(g, w, m, view * 0.1, W - m * 2, view * 0.28) : set(g, w, m, view * 0.2, W * 0.5 - m - 118, view * 0.6); return; }
+      const lines = []; names.forEach(n => { const b = lines[lines.length - 1]; b && (b + ' ' + n).length <= 9 && names.length > 2 ? (lines[lines.length - 1] = b + ' ' + n) : lines.push(n); });
+      if (tall && lines.length < 4) { const bw = (W - m * 2 - 14 * (lines.length - 1)) / lines.length, bh = view - foot - m * 2; lines.forEach((n, k) => { g.save(); g.translate(m + k * (bw + 14), m + bh); g.rotate(-Math.PI / 2); set(g, n, 0, 0, bh, bw); g.restore(); }); return; }
+      const top = m, room = view - foot - top, gap = pitch * 3;
+      g.font = '800 200px Wide,Archivo,sans-serif'; const cut = lines.map(n => { const q = g.measureText(n), w = q.actualBoundingBoxLeft + q.actualBoundingBoxRight; return { n, l: q.actualBoundingBoxLeft, a: g.measureText('H').actualBoundingBoxAscent, k: Math.min((W - m * 2) / w, (view * 0.46) / 143) }; }); // every line set to the full width, one block
+      const all = cut.reduce((s, q) => s + q.a * q.k, 0) + gap * (cut.length - 1), z = Math.min(1, room / all); let y = top + Math.max(0, room - all * z) * 0.5;
+      cut.forEach(q => { y += q.a * q.k * z; g.save(); g.translate(m, y); g.scale(q.k * z, q.k * z); g.fillText(q.n, q.l, 0); g.restore(); y += gap; });
+    }));
+    dirty = true;
+  });
+
+  const at = () => { const mid = Page.y + innerHeight / 2; let i = 0; while (i < parts.length - 1 && mid > parts[i].offsetTop + parts[i].offsetHeight) i++; const e = parts[i], f = clamp((mid - e.offsetTop) / e.offsetHeight); return i + (f - 0.5); };
+  let born = null, was = -1, stir = 0;
+  Page.frame((t, dt) => {
+    born ??= t; const grow = Page.calm ? 1 : clamp((t - born) / 1.7), pos = Page.settle(clamp(at(), 0, parts.length - 1)), a = Math.floor(pos), b = Math.min(parts.length - 1, a + 1), k = Page.calm ? Math.round(pos - a) : clamp((pos - a - 0.2) / 0.6);
+    const moving = Math.hypot(mouse.vx, mouse.vy); stir = lerp(stir, clamp(moving / 900), 0.1);
+    if (!dirty && was === pos && grow === 1 && mouse.on < 0.01 && !G.live) return; G.live = mouse.on > 0.01 || pos !== was; was = pos; dirty = false; Page.$('.open>div').style.opacity = 1 - ease(clamp(pos * 5));
+    const { g } = G, A = plates[a], B = plates[b], away = ease(clamp(pos * 2)); g.clearRect(0, 0, W, H);
+    const reach = tall ? W + 90 : lerp(W + 160, W * 0.5, away), foot = innerHeight - Page.$('.open>div').offsetHeight - (tall ? 48 : 74), low = lerp(foot, tall ? innerHeight * 0.43 : H + 60, away), R = tall ? 90 : 150, mx = mouse.x, my = mouse.y, press = mouse.on * (tall ? 14 : 26);
+    if (tall && away > 0) { g.fillStyle = '#eef0ee'; g.fillRect(0, 0, W, Math.min(H, low)); }
+    g.fillStyle = ink; g.beginPath();
+    const hair = 0.6, fat = pitch * 0.8 - hair, top = new Float32Array(S), bot = new Float32Array(S);
+    for (let l = 0; l < L; l++) {
+      const y0 = (l + 0.5) * pitch; if (y0 > low) break;
+      const q = ease(clamp(k * 1.7 - 0.7 * (l / L))), row = l * S, near = Math.abs(y0 - my) < R * 2.2 && mouse.on > 0.01, swell = Math.sin(Math.PI * q) * pitch * 1.5; let on = 0;
+      for (let x = 0; x < S; x++) {
+        const X = x * step; let m = A[row + x] * (1 - q) + B[row + x] * q; if (grow < 1) m *= ease(clamp(grow * 2.1 - (X / W) * 0.8 - (l / L) * 0.3));
+        const tip = clamp((reach - X) / 130); let th = (hair + m * fat) * tip, y = y0 + (swell ? swell * Math.sin(X / 95 + l * 0.13 + pos * 3) * (1 - tip * 0.1) : 0);
+        if (near) { const dx = X - mx, dy = y0 - my, f = Math.exp(-(dx * dx + dy * dy) / (R * R)); y += (dy / R) * f * press * 2.1; th *= 1 + f * 0.12 * mouse.on; }
+        if (th > 0.05) on = x; top[x] = y - th / 2; bot[x] = y + th / 2;
+      }
+      g.moveTo(0, top[0]); for (let x = 1; x <= on; x++) g.lineTo(x * step, top[x]); for (let x = on; x >= 0; x--) g.lineTo(x * step, bot[x]); g.closePath();
+    }
+    g.fill();
+  });
+});
+</script>
+</body>
+</html>

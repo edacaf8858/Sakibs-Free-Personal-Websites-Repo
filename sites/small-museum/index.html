@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small museum</title>
+<!-- Scroll walks through a museum about you. Every painting is made from your words. Touch one and it wakes up. -->
+<style>
+@font-face{font-family:Gloock;src:url(../../fonts/gloock.woff2);font-display:swap}
+@font-face{font-family:Schibsted;src:url(../../fonts/schibsted-500.woff2);font-weight:500;font-display:swap}
+:root{--accent:#e8a92c;--ink:#1a1412;--kit-bg:#fff;--kit-ink:#1a1412;--kit-round:3px;--kit-font:Schibsted,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#2a1a16}
+body{margin:0;color:var(--ink);font:500 18px/1.42 Schibsted,sans-serif;overflow-x:clip}
+#view{position:fixed;inset:0;overflow:hidden;perspective:var(--P);--P:820px;background:#2a1a16}
+#world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+#world>*{position:absolute;left:0;top:0;transform-style:flat;backface-visibility:hidden}
+.wall{height:var(--H);width:var(--B);margin:calc(var(--H)/-2) 0 0 calc(var(--B)/-2);background:linear-gradient(#0000 0 7%,#ffffff26 7% 7.6%,#0000 7.6%),linear-gradient(#ffffff1c,#0000 34%),linear-gradient(0deg,#f1e8dc 0 5%,#0003 5% 5.5%,#0000 5.5%),var(--c)}
+.floor,.ceil{width:var(--W);height:var(--B);margin:calc(var(--B)/-2) 0 0 calc(var(--W)/-2)}
+.floor{background:linear-gradient(90deg,#0004,#0000 22% 78%,#0004),repeating-linear-gradient(90deg,#0000 0 78px,#2a140a66 78px 80px),repeating-linear-gradient(0deg,#ffffff0f 0 150px,#0000000f 150px 300px),#a9683c}
+.ceil{background:linear-gradient(#fff,#fff) center/46% 62% no-repeat,linear-gradient(#cbbfae,#cbbfae) center/50% 68% no-repeat,#efe7da}
+.ceil::after{content:"";position:absolute;inset:19% 27%;background:repeating-linear-gradient(90deg,#0000 0 24%,#cbbfae 24% 25%),repeating-linear-gradient(0deg,#0000 0 24%,#cbbfae 24% 25%),linear-gradient(120deg,#bfe4f7,#eefaff)}
+.arch{width:0;height:0;transform-style:preserve-3d!important}.arch i{position:absolute;background:var(--c);border:0 solid #f1e8dc}
+.arch i:nth-child(1),.arch i:nth-child(2){top:calc(var(--H)/-2);height:var(--H);width:calc(var(--W)*.18)}.arch i:nth-child(1){left:calc(var(--W)/-2);border-right-width:24px}.arch i:nth-child(2){left:calc(var(--W)*.32);border-left-width:24px}
+.arch i:nth-child(3){top:calc(var(--H)/-2);left:calc(var(--W)*-.32);width:calc(var(--W)*.64);height:calc(var(--H)*.2);border-bottom-width:24px}
+.front{width:var(--W);height:var(--H);margin:calc(var(--H)/-2) 0 0 calc(var(--W)/-2);background:#f1e8dc;clip-path:polygon(0 0,100% 0,100% 100%,68% 100%,68% 52%,32% 52%,32% 100%,0 100%)}
+.sign{width:min(84vw,1000px);margin-left:calc(min(84vw,1000px)/-2);text-align:center}
+.sign h1{font:400 100px/.95 Gloock,Georgia,serif;margin:0;letter-spacing:-.025em}.sign p{margin:0 0 6px;font-size:clamp(18px,2vw,24px)}.sign .hello{margin:12px auto 0;max-width:24em;line-height:1.3;text-wrap:balance}
+.hang{--w:min(960px,92vw);width:var(--w);margin-left:calc(var(--w)/-2);display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:44px;align-items:center;height:560px;margin-top:-296px}
+.frame{appearance:none;border:0;padding:0;cursor:pointer;justify-self:end;height:min(510px,64vh);aspect-ratio:.82;max-width:100%;background:linear-gradient(135deg,#f6d987,#b67b1d 30%,#f3cf74 52%,#8f5c12 78%,#e8bd5c);padding:22px;box-shadow:0 26px 34px #0006,inset 0 0 0 3px #7a4c0c,inset 0 0 0 16px #0000,inset 0 0 0 18px #7a4c0c88}
+.frame canvas{display:block;width:100%;height:100%;background:#eee;box-shadow:0 0 0 4px #4a2c06}
+.plac{background:#fffdf9;padding:22px 24px 18px;box-shadow:0 7px 14px #0004;max-width:440px}
+.plac h2{font:400 clamp(28px,3.2vw,42px)/1.04 Gloock,Georgia,serif;margin:3px 0 10px;letter-spacing:-.015em;overflow-wrap:break-word;text-wrap:balance}.plac p{margin:0 0 8px;font-size:18px}.plac .when{font-size:16px;margin:0;color:#6d4a10}
+.plac ul{list-style:none;margin:10px 0 4px;padding:0;font-size:16px;line-height:1.35}.plac li{padding:6px 0;border-top:1px solid #1a141233}.plac a{color:inherit;display:inline-block;padding:7px 0}
+.last{--w:min(720px,90vw);width:var(--w);margin-left:calc(var(--w)/-2);text-align:center;color:#fff}.last h2{font:400 clamp(32px,5vw,62px)/1.04 Gloock,Georgia,serif;letter-spacing:-.02em;margin:0 0 22px;text-wrap:balance}.last a.go{display:inline-block;background:var(--accent);color:var(--on-accent,var(--ink));padding:18px 30px;font-size:20px;line-height:1;text-decoration:none}.last p{margin:16px 0 0}.last p a{color:#fff;margin:0 10px;display:inline-block;padding:8px 0}
+@media(max-width:760px){.hang{grid-template-columns:minmax(0,1fr);gap:16px;align-content:center;justify-items:center;height:auto;margin-top:0}.frame{justify-self:center;height:min(300px,37svh);padding:15px}.plac{width:100%;padding:15px 18px 12px}.plac h2{font-size:27px;margin-bottom:6px}.plac p{font-size:17px;line-height:1.36}.plac ul{font-size:15px;margin:6px 0 0}.plac li{padding:4px 0}}
+#map{position:fixed;left:16px;top:max(17px,env(safe-area-inset-top));margin:0;color:#fff;background:#1a1412d9;padding:8px 13px;border-radius:3px;font-size:16px;line-height:1.3;max-width:calc(100vw - 32px)}
+@media(max-width:760px){#map{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content}}
+</style>
+</head>
+<body>
+<div id="view"><div id="world"></div></div>
+<p id="map" aria-live="off"></p>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, $, clamp, lerp, span, ease, seed, sound } = Kit;
+  const N = me.beats.length, B = 1500, W = 1240, H = 860, P = 820, world = $('#world'), view = $('#view');
+  view.style.setProperty('--B', B + 'px'); view.style.setProperty('--W', W + 'px'); view.style.setProperty('--H', H + 'px');
+  const paints = ['#8c2233', '#1d5a5a', '#c0562b', '#3a3f7a', '#5a6b2a', '#7a2f63'], rooms = [], things = [];
+  const put = (e, tf, z, c) => { e.style.transform = tf; if (c) e.style.setProperty('--c', c); world.append(e); things.push([e, z]); return e; };
+
+  /* a room for every stop, joined by doorways */
+  const z = i => -(i + 0.5) * B;
+  put(h('div', { class: 'front' }), 'translateZ(0px)', 0);
+  const nm = (innerWidth < 600 && me.last ? [me.first, me.last] : [me.name]).map(t => h('span', null, t)), sign = put(h('div', { class: 'sign' }, h('p', null, 'Welcome to the small museum of'), h('h1', null, nm.map(n => h('div', null, n))), h('p', { class: 'hello' }, me.hello || me.role)), `translate3d(0,${-H / 2 + 128}px,2px)`, 0);
+  for (let i = 0; i <= N; i++) {
+    const c = paints[i % paints.length];
+    put(h('div', { class: 'floor' }), `translate3d(0,${H / 2}px,${z(i)}px) rotateX(90deg)`, z(i)); put(h('div', { class: 'ceil' }), `translate3d(0,${-H / 2}px,${z(i)}px) rotateX(-90deg)`, z(i));
+    put(h('div', { class: 'wall' }), `translate3d(${-W / 2}px,0,${z(i)}px) rotateY(90deg)`, z(i), c); put(h('div', { class: 'wall' }), `translate3d(${W / 2}px,0,${z(i)}px) rotateY(-90deg)`, z(i), c);
+    if (i < N) put(h('div', { class: 'arch' }, h('i'), h('i'), h('i')), `translateZ(${-(i + 1) * B}px)`, -(i + 1) * B, c);
+  }
+  put(h('div', { class: 'wall', style: { width: W + 'px', 'margin-left': -W / 2 + 'px' } }), `translateZ(${-(N + 1) * B}px)`, -(N + 1) * B, paints[N % paints.length]);
+
+  /* paintings: six ways of making a picture, chosen and coloured by the words */
+  const pals = [['#f4e9d8', '#e0482e', '#1b3a6b', '#f2b632', '#1a1412'], ['#12343b', '#e1b382', '#c89666', '#2d9596', '#f7efe2'], ['#ffd9c7', '#d1345b', '#34d1bf', '#3454d1', '#1a1412'], ['#f7f0d8', '#2f7f4f', '#f08a24', '#8a2be2', '#17301f'], ['#1f1147', '#ff6f91', '#ffc75f', '#845ec2', '#f9f871'], ['#dff3ff', '#0b5fa5', '#ff8552', '#e6e600', '#092a44']];
+  const paint = (b, i) => {
+    const R = seed(me.name + b.title), pal = pals[(i + Math.floor(R() * 2) * 2) % pals.length], kind = i % 6, a = Array.from({ length: 80 }, R);
+    return (x, w, hh, t) => {
+      const [bg, c1, c2, c3, dk] = pal, cs = [c1, c2, c3, dk]; x.fillStyle = bg; x.fillRect(0, 0, w, hh); x.lineCap = 'round';
+      if (kind === 0) for (let j = 0; j < 9; j++) { const q = 1 - j * 0.105, s1 = Math.sin(t * 1.4 + j * 0.5) * 9; x.fillStyle = cs[(j + Math.floor(a[0] * 4)) % 4]; x.globalAlpha = 0.94; x.beginPath(); x.arc(w / 2 + s1 * (j / 3), hh * 0.54 + j * 7 - s1, w * 0.62 * q, 0, 7); x.fill(); }
+      if (kind === 1) for (let j = 0; j < 15; j++) { x.fillStyle = [c2, c3, c1, dk][j % 4]; x.beginPath(); x.moveTo(0, hh); for (let u = 0; u <= w; u += 8) x.lineTo(u, hh * (0.2 + j * 0.06) + Math.sin(u * 0.016 * (1 + a[j]) + j * 0.7 + t * (1 + a[j])) * (12 + 24 * a[j + 20])); x.lineTo(w, hh); x.fill(); }
+      if (kind === 2) for (let j = 0; j < 26; j++) { x.save(); x.translate(a[j] * w, a[j + 26] * hh); x.rotate(a[j] * 6 + t * (a[j + 9] - 0.5) * 1.5); x.fillStyle = cs[j % 4]; const q = 26 + a[j + 30] * 92; if (j % 3 === 0) { x.beginPath(); x.arc(0, 0, q * 0.55, 0, j % 2 ? 7 : 3.1416); x.fill(); } else if (j % 3 === 1) x.fillRect(-q / 2, -7, q, 15); else { x.beginPath(); x.moveTo(0, -q * 0.6); x.lineTo(q * 0.55, q * 0.4); x.lineTo(-q * 0.55, q * 0.4); x.fill(); } x.restore(); }
+      if (kind === 3) { const n = 5, q = w / n; for (let j = 0; j < n; j++) for (let m = 0; m < Math.ceil(hh / q); m++) { const v = Math.floor(a[(j * 7 + m * 3) % 80] * 4 + (t ? Math.floor(t * 0.9 + a[(j * 5 + m) % 80] * 4) : 0)) % 4; x.fillStyle = cs[(v + m) % 4]; x.fillRect(j * q, m * q, q + 1, q + 1); x.fillStyle = v % 2 ? bg : cs[(v + m + 2) % 4]; x.beginPath(); const cx = j * q + (v > 1 ? q : 0), cy = m * q + (v % 2 ? q : 0); x.moveTo(cx, cy); x.arc(cx, cy, q, [0, -1.5708, 1.5708, 3.1416][v], [1.5708, 0, 3.1416, 4.7124][v]); x.fill(); } }
+      if (kind === 4) for (let j = 0; j < 46; j++) { x.strokeStyle = cs[j % 4]; x.lineWidth = 3 + a[j] * 9; x.beginPath(); let u = a[j] * w, v = a[j + 20] * hh; x.moveTo(u, v); for (let m = 0; m < 24; m++) { const g = Math.sin(u * 0.011 + a[1] * 6 + t * 0.7) * 2 + Math.cos(v * 0.012 + a[2] * 6) * 2; u += Math.cos(g) * 9; v += Math.sin(g) * 9; x.lineTo(u, v); } x.stroke(); }
+      if (kind === 5) { x.fillStyle = c3; x.beginPath(); x.arc(w * (0.3 + a[0] * 0.4), hh * (0.3 + Math.sin(t) * 0.05), w * 0.17, 0, 7); x.fill(); for (let j = 0; j < 5; j++) { x.fillStyle = Kit.mix(c1, dk, j / 5); x.beginPath(); x.moveTo(0, hh); const y0 = hh * (0.42 + j * 0.11); for (let u = 0; u <= 8; u++) x.lineTo((u / 8) * w, y0 + (a[(u + j * 9) % 80] - 0.5) * hh * 0.2 + Math.sin(t * 1.2 + u + j) * (t ? 5 : 0)); x.lineTo(w, hh); x.fill(); } x.strokeStyle = c2; x.lineWidth = 5; for (let j = 0; j < 6; j++) { const y = hh * (0.84 + j * 0.027); x.beginPath(); x.moveTo(w * a[j] * 0.5, y); x.lineTo(w * (0.5 + a[j + 9] * 0.5), y); x.stroke(); } }
+      x.globalAlpha = 1;
+    };
+  };
+  me.beats.forEach((b, i) => {
+    const side = i % 2 ? 1 : -1, cv = h('canvas', { width: 420, height: 516 }), x = cv.getContext('2d'), draw = paint(b, i), room = { side, cv, x, draw, awake: 0, t: 0 };
+    const fr = h('button', { class: 'frame', type: 'button', 'aria-label': 'Wake up the painting for ' + b.title, onclick: () => { room.awake = 7; if (Kit.find(i) && me.treats[i]) Kit.say(me.treats[i]); else sound.tone(392, 0.8, 'sine', 0.08); } }, cv);
+    room.e = put(h('article', { class: 'hang' }, fr, h('div', { class: 'plac' }, h('p', { class: 'when' }, [b.when, b.where].filter(Boolean).join(', ') || 'From the workshop'), h('h2', null, b.title), h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && Kit.link({ url: b.url, label: 'See the original' }))), '', z(i));
+    draw(x, 420, 516, 0); rooms.push(room);
+  });
+  const last = put(h('div', { class: 'last' }, h('h2', null, me.ask.line), me.ask.url && Kit.link(me.ask, { class: 'go' }), h('p', null, me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l)))), '', -(N + 1) * B);
+  const place = () => { rooms.forEach((o, i) => { const thin = innerWidth <= 760, oy = thin ? -o.e.offsetHeight / 2 : 0; o.e.style.transform = `translate3d(${(o.side * (W - 6)) / 2}px,${oy}px,${z(i)}px) rotateY(${-o.side * 90}deg)`; }); last.style.transform = `translate3d(0,${-last.offsetHeight / 2 - 10}px,${-(N + 1) * B + 4}px)`; };
+  place(); addEventListener('resize', place); document.fonts && document.fonts.ready.then(place);
+  nm.forEach(n => Kit.fit(n, nm.length > 1 ? 0.5 : 0.66)); Kit.quest(N, 'awake'); Kit.onall = () => Kit.say('Every painting is awake. The night guard will be furious.');
+  Kit.track((N + 1) * 1.35 + 1);
+
+  /* walking: down the hall, turn to the wall, look, turn back, walk on */
+  let mx = 0, my = 0, was = -1; Kit.mouse(e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+  const map = $('#map');
+  Kit.frame((t, dt) => {
+    const u = Kit.p * (N + 1), i = Math.floor(u), f = u - i; // whole numbers are where you stand and look
+    const at = k => (k === 0 ? { x: 0, z: 760, r: 0 } : k <= N ? { x: -rooms[k - 1].side * 170, z: z(k - 1), r: rooms[k - 1].side * 90 } : { x: 0, z: -(N + 1) * B + 880, r: 0 });
+    const a = at(i), b = at(Math.min(N + 1, i + 1)), g = span(f, 0.17, 0.83), go = ease(g), tin = ease(span(g, 0.56, 1)), tout = 1 - ease(span(g, 0, 0.44));
+    const cz = lerp(a.z, b.z, go), yaw = a.r * tout + b.r * tin, cx = lerp(a.x, 0, ease(span(g, 0, 0.5))) + lerp(0, b.x, ease(span(g, 0.5, 1))), duck = i === 0 ? Math.sin(go * 3.1416) * 200 : 0, bob = (Kit.calm ? 0 : Math.sin(g * 31.4) * 5 * Math.sin(g * 3.1416)) - duck; // duck: the front door is lower than your eyes
+    world.style.transform = `translateZ(${P}px) rotateX(${-my * 3}deg) rotateY(${yaw + mx * 5}deg) translate3d(${-cx}px,${bob}px,${-cz}px)`;
+    for (const o of things) { const on = o[1] < cz + B * 0.8 && o[1] > cz - B * 3.6 ? 'visible' : 'hidden'; if (o[2] !== on) o[0].style.visibility = o[2] = on; }
+    const now = Math.round(u); if (now !== was) { was = now; rooms.forEach((o, k) => { o.e.inert = k !== now - 1; }); last.inert = now !== N + 1; map.textContent = now === 0 ? 'Scroll to walk in' : now <= N ? `Room ${now} of ${N}. Touch the painting.` : 'The way out'; if (now) for (let q = 0; q < 4; q++) sound.noise(0.06, 0.14, 380, q * 0.2); }
+    rooms.forEach((o, k) => { if (o.awake > 0) { o.awake -= dt; o.t += dt * Math.min(1, o.awake); if (Math.abs(k + 1 - u) < 1) o.draw(o.x, 420, 516, o.t); } });
+  });
+}, { sound: true });
+</script>
+</body>
+</html>

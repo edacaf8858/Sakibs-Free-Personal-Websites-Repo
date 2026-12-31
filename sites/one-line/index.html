@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One line</title>
+<!-- One blue pen, one line, never lifted. Scrolling draws it. Tap a drawing and it gets coloured in. -->
+<style>
+@font-face{font-family:Familjen;src:url(../../fonts/familjen-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Familjen;src:url(../../fonts/familjen-700.woff2);font-weight:700;font-display:swap}
+:root{--accent:#ffb8d2;--pen:#1d3fd1;--kit-bg:#fff;--kit-ink:#1d3fd1;--kit-round:6px;--kit-font:Familjen,sans-serif;--kit-size:16px;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#fff}
+body{margin:0;color:var(--pen);font:500 20px/1.42 Familjen,sans-serif;overflow-x:clip}
+#page{position:relative;overflow:hidden}
+#ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+header,section,footer{position:relative;margin:0 auto;padding:0 clamp(44px,12vw,190px);max-width:1180px}
+header{height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center}
+h1{font:500 100px/.94 Familjen,sans-serif;letter-spacing:-.045em;margin:0}
+header p{margin:clamp(48px,9vh,84px) 0 0;font-size:clamp(21px,2.3vw,28px);line-height:1.3;max-width:22em;text-wrap:balance}
+.draw{appearance:none;border:0;background:none;display:block;margin:0 auto;padding:0;cursor:pointer;width:min(420px,100%);aspect-ratio:3/2;border-radius:12px}
+section{padding-top:10vh;padding-bottom:4vh}
+.tx{padding:34px 0 0;max-width:640px;margin:0 auto}
+.tx h2{font:700 clamp(29px,3.6vw,44px)/1.06 Familjen,sans-serif;letter-spacing:-.03em;margin:4px 0 10px;overflow-wrap:break-word;text-wrap:balance}
+.tx p{margin:0 0 8px;text-wrap:pretty}.tx .when{font-size:17px;line-height:1.3;margin:0}
+.tx ul{margin:12px 0 0;padding:0;list-style:none}.tx li{padding:5px 0 5px 26px;position:relative;line-height:1.35}.tx li::before{content:"";position:absolute;left:2px;top:.85em;width:10px;height:10px;border-radius:50%;border:2.5px solid var(--pen)}
+.tx a,footer p a{color:inherit;font-weight:700;display:inline-block;padding:7px 0;text-underline-offset:4px}
+footer{text-align:center;padding-top:20vh;padding-bottom:20vh}
+footer h2{font:700 clamp(32px,5vw,62px)/1.04 Familjen,sans-serif;letter-spacing:-.035em;margin:0 auto 74px;max-width:15em;text-wrap:balance}
+footer a.go{color:inherit;font:700 clamp(23px,2.6vw,30px)/1.1 Familjen,sans-serif;text-decoration:none;display:inline-block;padding:16px 26px}
+footer p{margin:64px 0 0}footer p a{margin:0 11px}
+</style>
+</head>
+<body>
+<div id="page"></div>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, s, $, seed, lerp, sound } = Kit, page = $('#page');
+
+  /* drawings made without lifting the pen: all start at 0 170 and leave at 300 170 */
+  const doodle = {
+    house: 'M0 170L70 170L70 95L45 100L150 22L255 100L230 95L230 170L172 170L172 118L130 118L130 170L300 170',
+    school: 'M0 170L40 170L40 90L120 90L120 55L150 32L150 4L180 13L150 22L150 32L180 55L180 90L260 90L260 170L172 170L172 128Q150 104 128 128L128 170L300 170',
+    hospital: 'M0 170L45 170L45 40L255 40L255 170L164 170L164 122L188 122L188 94L164 94L164 68L136 68L136 94L112 94L112 122L136 122L136 170L300 170',
+    towers: 'M0 170L40 170L40 80L90 80L90 170L100 170L100 30L128 30L128 6L132 30L160 30L160 170L172 170L172 100L200 70L228 100L228 170L300 170',
+    boat: 'M0 170C20 150 30 150 45 165L75 165L52 128L150 128L150 16C210 50 225 90 222 112L150 112L150 128L248 128L222 165L245 165C262 150 275 150 300 170',
+    laptop: 'M0 170L34 170L62 148L62 45Q62 34 73 34L227 34Q238 34 238 45L238 148L62 148L238 148L266 170L34 170L300 170',
+    book: 'M0 170L45 170L45 58C80 38 120 43 150 70C180 43 220 38 255 58L255 152C220 132 180 138 150 162L150 70L150 162C120 138 80 132 45 152L45 170L300 170',
+    flask: 'M0 170L75 170Q50 170 64 146L125 62L125 26L108 26L192 26L175 26L175 62L212 114Q180 128 150 114Q116 100 86 116Q116 100 150 114Q180 128 212 114L236 146Q250 170 225 170L300 170',
+    bulb: 'M0 170L128 170L128 138C128 110 92 104 92 66C92 28 120 8 150 8C180 8 208 28 208 66C208 104 172 110 172 138L150 138L138 78L150 92L162 78L150 138L128 138L128 154L172 154L172 170L300 170',
+    cup: 'M0 170L95 170C76 150 72 120 72 78L206 78C206 118 200 150 182 170C196 152 201 138 203 124C242 134 252 86 206 94C206 118 200 150 182 170L300 170',
+    note: 'M0 170L95 170C60 170 62 132 98 136Q112 138 114 150L114 40L214 16L214 128C212 108 172 112 176 136C180 156 214 150 214 128L214 44L114 68L114 150Q112 170 95 170L300 170',
+    camera: 'M0 170L50 170L50 62L105 62L120 36L180 36L195 62L250 62L250 170L150 170L150 152C101 152 101 80 150 80C199 80 199 152 150 152L150 170L300 170',
+    hills: 'M0 170L92 42L120 82L136 64L160 100L196 50L248 116L262 104L300 170',
+    rocket: 'M0 170L88 170L118 128L118 80C118 45 135 20 150 5C165 20 182 45 182 80C182 62 118 62 118 80L118 138L182 138L182 80L182 128L212 170L182 154L118 154L88 170L300 170',
+  };
+  const words = [[/school|universit|college|degree|student|phd|class|teach/i, 'school'], [/hospital|nurs|doctor|clinic|patient|medic|health|care\b/i, 'hospital'], [/photo|camera|film|video/i, 'camera'], [/app\b|software|developer|web|code|data\b|digital|tech/i, 'laptop'], [/radio|music|song|band|podcast/i, 'note'], [/ship|ferry|harbou?r|boat|sail|coast|ocean/i, 'boat'], [/research|lab\b|chemi|biolog|scien/i, 'flask'], [/writ|book|newsletter|journal|editor|dispatch|library/i, 'book'], [/coffee|caf|kitchen|cook|bak|restaurant|cozy/i, 'cup'], [/bank|capital|financ|invest|consult|advis|account|deal|office|city/i, 'towers'], [/start|found|launch/i, 'rocket'], [/idea|design|invent|build/i, 'bulb'], [/home|born|grew|family/i, 'house'], [/hik|mountain|climb|travel|park/i, 'hills']];
+  const used = {}, any = ['rocket', 'bulb', 'cup', 'hills', 'boat', 'book', 'house', 'note', 'laptop'];
+  const pick = (b, i) => { const t = [b.title, b.where, b.say].join(' '), hit = words.filter(w => w[0].test(t)).map(w => w[1]), k = [...hit, ...any.slice(i % 9), ...any].find(k => !used[k]) || hit[0] || any[i % 9]; used[k] = 1; return k; };
+
+  /* the words */
+  const names = [me.first, me.last].filter(Boolean).map(n => h('span', null, n)), title = h('h1', null, names.map(n => h('div', null, n)));
+  page.append(s('svg', { id: 'ink', 'aria-hidden': 'true' }), h('header', null, title, h('p', null, me.hello || me.role)));
+  names.forEach(n => Kit.fit(n, 0.62));
+  const stops = me.beats.map((b, i) => {
+    const btn = h('button', { class: 'draw', type: 'button', 'aria-label': 'Colour in the drawing for ' + b.title, onclick: () => colour(i) });
+    page.append(h('section', null, btn, h('div', { class: 'tx' }, h('p', { class: 'when' }, [b.when, b.where].filter(Boolean).join(', ') || 'Made at home'), h('h2', null, b.title), h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && Kit.link({ url: b.url, label: 'Take a look' }))));
+    return { btn, d: doodle[pick(b, i)], done: false };
+  });
+  const go = me.ask.url && Kit.link(me.ask, { class: 'go' }), last = h('h2', null, me.ask.line);
+  page.append(h('footer', null, last, go, h('p', null, me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l)))));
+  Kit.quest(stops.length, 'coloured in'); Kit.onall = () => Kit.say('All coloured in. You may keep the pen.');
+
+  /* the line: every curve and drawing joined up, then roughened by hand */
+  const ink = $('#ink'), NS = d => s('path', { d });
+  let line, total = 0, table = [], cur = 0, pen;
+  const colour = i => { const o = stops[i]; if (!o.hatch) return; if (!o.done) { o.done = true; Kit.find('d' + i); } o.hatch.style.transition = 'none'; o.hatch.style.strokeDashoffset = o.len; o.hatch.getBoundingClientRect(); o.hatch.style.transition = Kit.calm ? 'none' : 'stroke-dashoffset 1.5s cubic-bezier(.4,.1,.5,1)'; o.hatch.style.strokeDashoffset = 0; for (let k = 0; k < 9; k++) sound.noise(0.1, 0.1, 3200 + (k % 2) * 900, k * 0.15, 'bandpass'); if (me.treats[i]) Kit.say(me.treats[i]); };
+  const lay = () => {
+    const W = page.clientWidth, H = page.scrollHeight, o0 = page.getBoundingClientRect(), box = e => { const q = e.getBoundingClientRect(); return { x: q.left - o0.left, y: q.top - o0.top, w: q.width, h: q.height }; };
+    const thin = W < 700, m = thin ? 17 : Math.max(34, (W - 1180) / 2 + 60), R = m, L = W - m;
+    ink.setAttribute('viewBox', `0 0 ${W} ${H}`); ink.replaceChildren();
+    const nm = box(names[names.length - 1]), uy = nm.y + nm.h + (thin ? 16 : 24);
+    let d = `M-20 ${uy + 6}C${W * 0.2} ${uy - 6} ${W * 0.45} ${uy + 12} ${nm.x + nm.w * 0.98} ${uy}`, y = uy, x = nm.x + nm.w * 0.98, side = 1; // underline the name first
+    const curl = thin ? 13 : 30;
+    stops.forEach((o, i) => {
+      const q = box(o.btn), by = q.y + q.h * 0.85, k = q.w / 300, edge = side > 0 ? L : R, dir = side > 0 ? 1 : -1;
+      if (i === 0) d += `C${x + 90} ${y - 8} ${L} ${y - 4} ${L} ${lerp(y, by, 0.3)}`; else d += `C${edge - dir * 6} ${y} ${edge} ${y + 20} ${edge} ${lerp(y, by, 0.36)}`;
+      const my = lerp(y, by, i === 0 ? 0.3 : 0.36); // a small curl on the way down
+      d += `C${edge} ${my + curl * 2} ${edge - dir * curl * 2.4} ${my + curl * 2.4} ${edge - dir * curl * 2.2} ${my + curl}C${edge - dir * curl * 2} ${my - curl * 0.6} ${edge} ${my} ${edge} ${my + curl * 3}L${edge} ${by - 60}Q${edge} ${by} ${edge - dir * 40} ${by}`;
+      const put = (px, py) => `${(side > 0 ? q.x + q.w - px * k : q.x + px * k).toFixed(1)} ${(q.y + (py - 170) * k + q.h * 0.85).toFixed(1)}`, dd = o.d.replace(/(-?[\d.]+)[ ,](-?[\d.]+)/g, (_, a, b) => put(+a, +b));
+      d += dd.replace('M', 'L'); const out = side > 0 ? R : L; d += `L${out + dir * 40} ${by}`; x = out + dir * 40; y = by; side = -side;
+      o.shape = dd; o.q = q;
+    });
+    const edge = side > 0 ? L : R, dir = side > 0 ? 1 : -1, f = box(go || last), cx = f.x + f.w / 2, cy = f.y + f.h / 2, a = f.w / 2 + (thin ? 14 : 26), b = f.h / 2 + 12, up = box(last).y - 34;
+    d += `C${edge} ${y} ${edge} ${y + 40} ${edge} ${y + 80}L${edge} ${lerp(y, cy, 0.5)}`; // down the margin, then twice round the button
+    d += `L${edge} ${cy - 60}C${edge} ${cy + 20} ${cx + dir * (a + 40)} ${cy + b * 1.4} ${cx} ${cy + b}C${cx - dir * a * 1.3} ${cy + b * 0.96} ${cx - dir * a * 1.25} ${cy - b * 1.1} ${cx} ${cy - b}C${cx + dir * a * 1.3} ${cy - b * 0.9} ${cx + dir * a * 1.2} ${cy + b * 1.3} ${cx - dir * 10} ${cy + b * 1.18}C${cx - dir * a * 1.42} ${cy + b} ${cx - dir * a * 1.2} ${cy - b * 1.36} ${cx + dir * 20} ${cy - b * 1.22}C${cx + dir * a * 0.8} ${cy - b * 1.12} ${cx + dir * a * 1.1} ${cy - b * 0.4} ${cx + dir * a * 1.06} ${cy + b * 0.3}`;
+    const raw = NS(d), N = raw.getTotalLength(), P = [], J = seed(me.name), ph = J() * 9;
+    for (let l = 0; l <= N; l += 5) { const p = raw.getPointAtLength(l), n = l * 0.013 + ph; P.push([p.x + Math.sin(n * 2.1) * 1.1 + Math.sin(n * 5.3) * 0.7, p.y + Math.sin(n * 1.7 + 2) * 1.2 + Math.sin(n * 4.7) * 0.7]); }
+    let r = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`; for (let i = 1; i < P.length; i++) r += `L${P[i][0].toFixed(1)} ${P[i][1].toFixed(1)}`;
+    stops.forEach((o, i) => { // the colouring in: one zigzag, kept inside the drawing
+      const { x, y, w, h: hh } = o.q, id = 'c' + i, step = thin ? 9 : 12; let z = ''; for (let k = 0, u = x - hh; u < x + w + hh; u += step, k++) z += `${k ? 'L' : 'M'}${k % 2 ? u + hh * 0.9 : u} ${k % 2 ? y - 6 : y + hh * 0.86}`;
+      o.hatch = s('path', { d: z, fill: 'none', stroke: 'var(--accent)', 'stroke-width': thin ? 7 : 9, 'stroke-linejoin': 'round', 'clip-path': `url(#${id})` }); ink.append(s('clipPath', { id }, s('path', { d: o.shape, 'clip-rule': 'evenodd' })), o.hatch); o.len = o.hatch.getTotalLength(); o.hatch.style.strokeDasharray = o.len; o.hatch.style.strokeDashoffset = o.done ? 0 : o.len;
+    });
+    line = s('path', { d: r, fill: 'none', stroke: 'var(--pen)', 'stroke-width': thin ? 2.8 : 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); pen = s('circle', { r: thin ? 5 : 7, fill: 'var(--pen)' }); ink.append(line, pen);
+    const was = total ? cur / total : 0; total = line.getTotalLength(); cur = was * total; line.style.strokeDasharray = total; table = []; let top = 0;
+    for (let i = 0; i < P.length; i += 4) { top = Math.max(top, P[i][1]); table.push([(i / P.length) * total, top]); }
+  };
+  lay(); let w0 = innerWidth; document.fonts && document.fonts.ready.then(() => setTimeout(lay, 50)); addEventListener('resize', () => { if (innerWidth !== w0) { w0 = innerWidth; setTimeout(lay, 60); } });
+
+  let scratch = 0;
+  Kit.frame((t, dt) => {
+    const eye = Kit.y + innerHeight * 0.74; let L = 0; for (const [l, y] of table) { if (y > eye) break; L = l + 30; } if (Kit.p > 0.985) L = total; L = Math.min(L, total);
+    const gap = L - cur; cur = Kit.calm ? L : cur + Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(900, Math.abs(gap) * 2.4)); line.style.strokeDashoffset = total - cur;
+    const q = line.getPointAtLength(cur); pen.setAttribute('cx', q.x); pen.setAttribute('cy', q.y);
+    if (sound.on && Math.abs(gap) > 30 && t - scratch > 0.09) { scratch = t; sound.noise(0.1, 0.05, 2600 + Math.random() * 1400, 0, 'bandpass'); }
+  });
+}, { sound: true });
+</script>
+</body>
+</html>

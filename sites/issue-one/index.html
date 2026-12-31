@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Issue one</title>
+<!-- Your life as a comic. Panels slam in as you scroll. Hit the bursts to collect powers. -->
+<style>
+@font-face{font-family:Bangers;src:url(../../fonts/bangers.woff2);font-display:swap}
+@font-face{font-family:Comic;src:url(../../fonts/comicneue-700.woff2);font-weight:700;font-display:swap}
+:root{--accent:#ed1c24;--yel:#ffe100;--cyan:#12b5ea;--ink:#0d0d12;--kit-bg:#0d0d12;--kit-ink:#fff;--kit-round:3px;--kit-font:Comic,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#fff}
+main{overflow:hidden}
+body{margin:0;color:var(--ink);font:700 19px/1.35 Comic,"Comic Sans MS",sans-serif;overflow-x:clip}
+h1,h2{font-family:Bangers,Impact,sans-serif;font-weight:400;margin:0;letter-spacing:.01em}
+svg{display:block}
+#cover{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--cyan);border-bottom:7px solid var(--ink)}
+#cover>svg{position:absolute;inset:0;width:100%;height:100%}
+#cover .mast{position:absolute;left:0;right:0;top:0;padding:62px 18px 0;text-align:center;will-change:transform}
+#cover h1{line-height:.86}#cover h1 span{color:var(--yel);-webkit-text-stroke:.075em var(--ink);paint-order:stroke fill;filter:drop-shadow(.045em .05em 0 var(--ink))}
+#cover .the{display:inline-block;background:var(--accent);color:var(--on-accent,#fff);font:400 clamp(20px,3vw,34px)/1 Bangers,sans-serif;padding:8px 18px 6px;transform:rotate(-3deg);border:4px solid var(--ink);margin-bottom:8px}
+#cover .cap{position:absolute;left:18px;bottom:max(20px,env(safe-area-inset-bottom));max-width:min(420px,calc(100vw - 36px))}
+.cap{background:var(--yel);border:4px solid var(--ink);padding:10px 14px;font-size:clamp(18px,1.9vw,23px);line-height:1.25;box-shadow:6px 6px 0 var(--ink)}
+.strip{max-width:1180px;margin:0 auto;padding:22px 16px 0;display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.panel{position:relative;border:5px solid var(--ink);overflow:hidden;min-height:340px;grid-column:span 6;background:#fff;transition:transform .55s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+.panel>svg{position:absolute;inset:-6% 0;width:100%;height:112%;will-change:transform}
+.panel.wait{opacity:0;transform:translate(var(--fx),30px) rotate(var(--fr)) scale(.93)}
+.strip .big{grid-column:span 7;min-height:460px}.strip .big+.panel{grid-column:span 5}.strip.flip .big{order:2}.strip.flip .big+.panel{order:1}.strip .wide{grid-column:1/-1;order:3;min-height:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:20px 24px;background:var(--bg)}
+.panel .cap{position:absolute;left:14px;top:14px;max-width:calc(100% - 40px);box-shadow:none}
+.panel h2{position:absolute;left:18px;right:18px;bottom:14px;font-size:clamp(40px,6vw,82px);line-height:.88;color:#fff;-webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;overflow-wrap:break-word;text-wrap:balance}
+.bub{position:absolute;left:18px;right:18px;top:18px;background:#fff;border:4px solid var(--ink);border-radius:30px;padding:16px 20px;font-size:clamp(19px,1.9vw,24px);line-height:1.25;text-align:center;text-wrap:balance}
+.bub::after{content:"";position:absolute;left:44%;bottom:-31px;width:34px;height:32px;background:var(--ink);clip-path:polygon(0 0,100% 0,18% 100%)}.bub::before{content:"";position:absolute;z-index:1;left:calc(44% + 5px);bottom:-19px;width:22px;height:22px;background:#fff;clip-path:polygon(0 0,100% 0,22% 100%)}
+.wide ul{flex:1 1 300px;list-style:none;margin:0;padding:0;font-size:20px;line-height:1.25}.wide li{padding:5px 0}.wide a{color:inherit;font-size:20px;padding:8px 0}
+.pow{appearance:none;border:0;background:none;cursor:pointer;position:relative;width:172px;height:128px;flex:none;display:grid;place-items:center;font:400 38px/1 Bangers,sans-serif;color:var(--ink);transform:rotate(-7deg);transition:transform .25s cubic-bezier(.3,2.2,.5,1)}
+.pow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pow span{position:relative}.pow:hover{transform:rotate(-3deg) scale(1.08)}.pow.hit{transform:rotate(5deg) scale(1.03)}.pow.hit span{color:#fff}
+#last{margin-top:40px;background:var(--accent);border-top:7px solid var(--ink);padding:clamp(56px,9vw,110px) 18px;text-align:center;position:relative;overflow:hidden;color:var(--on-accent,#fff)}
+#last>svg{position:absolute;inset:0;width:100%;height:100%}#last div{position:relative}#last h2{font-size:clamp(42px,7vw,92px);line-height:.92;max-width:14em;margin:0 auto 26px;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;text-wrap:balance}
+#last a.go{display:inline-block;background:var(--yel);color:var(--ink);border:5px solid var(--ink);font:400 30px/1 Bangers,sans-serif;padding:16px 28px 13px;text-decoration:none;box-shadow:7px 7px 0 var(--ink)}#last a.go:active{transform:translate(5px,5px);box-shadow:2px 2px 0 var(--ink)}
+#last p{margin:24px 0 0}#last p a{color:#fff;margin:0 10px;display:inline-block;padding:8px 0;font-size:20px}
+@media(max-width:700px){.strip{gap:11px;padding:16px 12px 0}.strip .panel{grid-column:1/-1!important;order:0!important;min-height:330px}.strip .big{min-height:350px}.strip .panel.wide{min-height:0;padding:16px}}
+.wide .tip{flex:1 1 200px;margin:0;font-size:20px}
+</style>
+</head>
+<body>
+<header id="cover"></header>
+<main></main>
+<footer id="last"></footer>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, s, $, seed, span, sound } = Kit;
+  const K = '#0d0d12', hues = ['#12b5ea', '#ffe100', '#ff5fa8', '#3ccf6a', '#ff8a1f', '#8f6bff'], acc = 'var(--accent)';
+  const p = (d, f, o) => s('path', { d, fill: f, ...o }), ln = { stroke: K, 'stroke-width': 7, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+
+  /* backgrounds: printed dots, speed lines, a sunburst, a skyline */
+  let uid = 0;
+  const dots = (c, o = 0.35) => { const id = 'd' + uid++; return [s('defs', null, s('pattern', { id, width: 16, height: 16, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(35)' }, s('circle', { cx: 8, cy: 8, r: 5, fill: c }))), s('rect', { width: 800, height: 600, fill: `url(#${id})`, opacity: o })]; };
+  const rays = (c, x = 400, y = 330) => Array.from({ length: 18 }, (_, i) => { const a = i * 0.349, b = a + 0.17; return p(`M${x} ${y}L${x + 900 * Math.cos(a)} ${y + 900 * Math.sin(a)}L${x + 900 * Math.cos(b)} ${y + 900 * Math.sin(b)}z`, c); });
+  const speed = (R, c) => Array.from({ length: 44 }, () => { const a = R() * 6.283, d = 210 + R() * 120, w = 0.012 + R() * 0.02; return p(`M${400 + d * Math.cos(a)} ${340 + d * 0.8 * Math.sin(a)}L${400 + 900 * Math.cos(a - w)} ${340 + 900 * Math.sin(a - w)}L${400 + 900 * Math.cos(a + w)} ${340 + 900 * Math.sin(a + w)}z`, c); });
+  const city = (R, c, w) => { const k = []; for (let x = -20; x < 820;) { const a = 60 + R() * 70, b = 120 + R() * 230; k.push(s('rect', { x, y: 600 - b, width: a, height: b + 40, fill: c, ...ln, 'stroke-width': 6 })); for (let i = 0; i < b / 34 - 1; i++) for (let j = 0; j < a / 26 - 1; j++) if (R() < 0.6) k.push(s('rect', { x: x + 12 + j * 24, y: 616 - b + i * 32, width: 11, height: 15, fill: w })); x += a + 4; } return k; };
+
+  /* the hero: fully masked, so it can be anybody */
+  const I = me.first[0].toUpperCase(), logo = (x, y, z) => [s('circle', { cx: x, cy: y, r: z, fill: '#ffe100', ...ln, 'stroke-width': 5 }), s('text', { x, y: y + z * 0.52, 'text-anchor': 'middle', 'font-family': 'Bangers,sans-serif', 'font-size': z * 1.55, fill: K }, I)];
+  const eyes = (x, y, k) => s('g', { transform: `translate(${x} ${y}) scale(${k})` }, p('M-34 -6Q-18 -20 -5 -2Q-14 12 -27 9Q-35 5 -34 -6z', '#fff', { ...ln, 'stroke-width': 4 }), p('M34 -6Q18 -20 5 -2Q14 12 27 9Q35 5 34 -6z', '#fff', { ...ln, 'stroke-width': 4 }));
+  const flying = t => s('g', { transform: t }, p('M-60 40C-180 20 -260 90 -330 60C-300 120 -330 150 -350 170C-240 190 -140 170 -20 110z', acc, ln), p('M-230 110q60 10 110-16M-260 140q50 4 90-8', 'none', { ...ln, 'stroke-width': 4 }), p('M-40 92L-190 176Q-206 190 -192 204L-168 206L20 126z', '#1746d1', ln), p('M-20 104L-140 214Q-150 232 -132 240L-108 236L50 130z', '#1f5cff', ln), p('M-192 200l-34 8q-6 16 12 18l52-14zM-134 236l-30 14q-2 16 14 16l50-24z', acc, ln), p('M-60 46Q0 6 78 24Q96 62 70 104Q10 150 -44 116Q-76 84 -60 46z', '#1f5cff', ln), p('M70 34Q150 -4 232 -40L250 -14Q170 40 96 74z', '#1f5cff', ln), p('M226 -44q18-22 44-10q16 14 4 34q-20 16-34 6z', acc, ln), p('M40 100Q70 140 118 142Q132 128 122 114Q88 112 72 76z', '#1746d1', ln), p('M70 8Q74 -44 122 -46Q168 -40 166 6Q156 48 114 50Q76 44 70 8z', '#1f5cff', ln), p('M112 -46L124 -16L138 -45z', '#ffe100', { ...ln, 'stroke-width': 4 }), p('M71 -14Q118 -30 165 -10L164 20Q118 34 74 22z', '#15206b'), eyes(120, 4, 0.92), p('M104 34q14 8 26-2', 'none', { ...ln, 'stroke-width': 4 }), logo(22, 72, 26));
+  const stand = t => s('g', { transform: t }, p('M-70 -110C-130 0 -150 130 -170 250C-90 224 90 224 170 250C150 130 130 0 70 -110z', acc, ln), p('M-46 60L-62 262H-10L0 110L10 262H62L46 60z', '#1746d1', ln), p('M-66 232h60v34h-74q-2-18 14-34zM66 232H6v34h74q2-18-14-34z', acc, ln), p('M-84 -100Q0 -136 84 -100L52 76Q0 92 -52 76z', '#1f5cff', ln), p('M-80 -98Q-128 -40 -104 22L-46 46L-40 22L-78 0Q-82 -30 -56 -56z', '#1f5cff', ln), p('M80 -98Q128 -40 104 22L46 46L40 22L78 0Q82 -30 56 -56z', '#1f5cff', ln), p('M-54 58Q0 76 54 58l-4 26Q0 100-50 84z', '#ffe100', ln), p('M-44 -160Q-46 -216 0 -218Q46 -216 44 -160Q34 -112 0 -108Q-34 -112 -44 -160z', '#1f5cff', ln), p('M-13 -216L0 -186L13 -216z', '#ffe100', { ...ln, 'stroke-width': 4 }), p('M-45 -180Q0 -192 45 -180L43 -146Q0 -134 -43 -146z', '#15206b'), eyes(0, -162, 1.08), p('M-12 -126q12 8 25-2', 'none', { ...ln, 'stroke-width': 4 }), logo(0, -42, 31));
+  const face = (t, look) => s('g', { transform: t }, p('M-230 320Q-210 190 -90 170H90Q210 190 230 320z', acc, ln), p('M-152 -60Q-160 -214 0 -218Q160 -214 152 -60Q150 84 70 138Q0 166 -70 138Q-150 84 -152 -60z', '#1f5cff', ln), p('M98 -180Q154 -150 151 -60Q148 84 62 140Q112 60 112 -60Q114 -130 98 -180z', '#1746d1'), p('M-44 -214L0 -112L44 -214Q0 -222 -44 -214z', '#ffe100', ln), p('M-150 -92Q0 -128 150 -92L148 22Q0 62 -148 22z', '#15206b', ln), s('g', { transform: `rotate(${look * 3})` }, eyes(0, -36, 3.7)), p(look > 0 ? 'M-46 86Q4 128 58 78M58 78l12-9' : 'M-58 78Q-2 126 48 86M-58 78l-12-9', 'none', ln));
+  const art = (...k) => s('svg', { viewBox: '0 0 800 600', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }, k);
+
+  /* cover */
+  const R0 = seed(me.name), n1 = h('span', null, me.first.toUpperCase()), n2 = me.last && h('span', null, me.last.toUpperCase());
+  const flyer = flying('translate(420 372) rotate(-9)');
+  $('#cover').append(art(s('rect', { width: 800, height: 600, fill: '#12b5ea' }), rays('#5ccdf2', 420, 380), dots('#fff', 0.3), city(R0, '#23206b', '#ffe100'), flyer), h('div', { class: 'mast' }, h('div', { class: 'the' }, 'The unbelievable true story of'), h('h1', null, h('div', null, n1), n2 && h('div', null, n2))), h('p', { class: 'cap', style: { margin: 0 } }, me.hello || me.role));
+  Kit.fit(n1, 0.72); n2 && Kit.fit(n2, 0.72);
+
+  /* one strip of panels per stop */
+  let goals = 0; const main = $("main"), sfx = ['POW!', 'BAM!', 'ZAP!', 'BOOM!', 'WHAM!', 'KRAK!', 'ZOOM!'], drift = [];
+  me.beats.forEach((b, i) => {
+    const R = seed(me.name + b.title), c = hues[i % hues.length], c2 = hues[(i + 2) % hues.length], hero = i % 3;
+    const scene = art(s('rect', { width: 800, height: 600, fill: c }), hero === 0 ? rays('#ffffff66', 560, 330) : hero === 1 ? dots('#0d0d12', 0.22) : speed(R, '#fff'), hero !== 2 && city(R, Kit.mix(c, '#0d0d12', 0.62), c2), hero === 0 ? stand('translate(590 330) scale(.92)') : hero === 1 ? flying('translate(430 262) rotate(-14) scale(1.02)') : stand('translate(400 330) scale(1.02)'));
+    const close = art(s('rect', { width: 800, height: 600, fill: c2 }), dots('#fff', 0.45), i % 2 ? speed(R, '#0d0d12') : null, face(`translate(${360 + R() * 80} 470) scale(1.12) rotate(${R() * 12 - 6})`, i % 2 ? 1 : -1));
+    const treat = me.treats[i], extra = b.wins.length ? b.wins : treat ? [treat] : [];
+    const list = h('ul', { style: { display: 'none' } }, extra.map(w => h('li', null, w)));
+    const pow = h('button', { class: 'pow', type: 'button', 'aria-label': 'Hit it to reveal a power', onclick: () => { pow.classList.add('hit'); if (tip) tip.remove(); list.style.display = ''; pow.querySelector('path').setAttribute('fill', 'var(--accent)'); Kit.find(i); sound.noise(0.25, 0.5, 700); sound.tone(150, 0.25, 'square', 0.14, 0, 0.4); if (b.wins.length && treat) Kit.say(treat); } }, s('svg', { viewBox: '0 0 172 128', 'aria-hidden': 'true' }, p('M86 2L104 26L138 8L134 38L170 42L144 64L168 92L130 90L132 122L100 100L82 126L66 100L32 118L38 88L2 86L28 64L6 36L42 38L40 8L70 28z', '#fff', { ...ln, 'stroke-width': 5 })), h('span', null, sfx[i % sfx.length]));
+    const tip = extra.length > 0 && h('p', { class: 'tip' }, 'Hit the burst to see what happened next.');
+    const mk = (cls, ...k) => h('div', { class: 'panel ' + cls + (Kit.calm ? '' : ' wait'), style: { '--fx': (R() < 0.5 ? -1 : 1) * 46 + 'px', '--fr': (R() * 8 - 4).toFixed(1) + 'deg', '--bg': c } }, k);
+    const a = mk('big', scene, h('p', { class: 'cap', style: { margin: 0 } }, [b.when, b.where].filter(Boolean).join(', ') || 'Meanwhile, in the workshop'), h('h2', null, b.title)), d = mk('', close, b.say && h('p', { class: 'bub', style: { margin: 0 } }, b.say));
+    const e = (extra.length || b.url) && mk('wide', extra.length > 0 && pow, tip, extra.length > 0 && list, b.url && Kit.link({ url: b.url, label: 'Read the spin-off' }));
+    if (extra.length) goals++;
+    drift.push(scene, close);
+    main.append(h('section', { class: 'strip' + (i % 2 ? ' flip' : '') }, a, d, e));
+  });
+  if (goals) Kit.quest(goals, 'powers');
+  Kit.seen([...document.querySelectorAll('.panel')], e => { e.classList.remove('wait'); sound.tone(90, 0.12, 'square', 0.08, 0, 0.6); }, 0.18);
+  $('#last').append(art(rays('#ff4a4f', 400, 300), dots(K, 0.12)), h('div', null, h('h2', null, me.ask.line), me.ask.url && Kit.link(me.ask, { class: 'go' }), h('p', null, me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l)))));
+  Kit.onall = () => Kit.say('All powers collected. To be continued!');
+
+  Kit.frame(t => {
+    if (Kit.y < innerHeight) { const y = Kit.calm ? 0 : Math.sin(t * 1.6) * 7; const thin = innerWidth < innerHeight; flyer.setAttribute('transform', `translate(${(thin ? 408 : 420) + Kit.y * 0.35} ${(thin ? 430 : 372) + y - Kit.y * 0.3}) rotate(-9) scale(${thin ? 0.56 : 1})`); $('.mast').style.transform = `translateY(${Kit.y * 0.35}px)`; }
+    if (Kit.calm) return;
+    for (const e of drift) { const q = e.parentElement.getBoundingClientRect(); if (q.bottom > 0 && q.top < innerHeight) e.style.transform = `translateY(${((q.top + q.height / 2) / innerHeight - 0.5) * -9}%)`.replace('--', ''); }
+  });
+}, { sound: true });
+</script>
+</body>
+</html>

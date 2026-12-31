@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Depth</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#19191c">
+<style>
+/* Depth. One long lens looking down a life. What comes next is already there, small and out of focus;
+   scrolling pulls the focus through it. Charcoal, bone white, one typeface, no lines, no boxes. */
+@font-face{font-family:Funnel;src:url(../../fonts/funnel.woff2);font-weight:300 800;font-display:swap}
+:root{--ground:#19191c;--ink:#efede8;--soft:#a5a3a0;--m:clamp(22px,4vw,60px);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+p,li,dd,b,a,h2{overflow-wrap:anywhere}
+html{-webkit-text-size-adjust:100%;background:var(--ground)}
+body{color:var(--ink);font:400 18px/1.5 Funnel,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+#stage{position:fixed;inset:0;height:100svh;overflow:hidden}
+.p{position:absolute;left:0;top:0;width:var(--w);transform-origin:0 0;will-change:transform,filter,opacity;pointer-events:none}
+.p.on{pointer-events:auto}
+h1,h2{font-weight:350;letter-spacing:-.035em;line-height:.96;text-wrap:balance;font-size:var(--fs)}
+.d{margin-top:26px;width:min(30rem,86vw);transition:none}
+.when{color:var(--soft);margin-bottom:12px}
+.d p{text-wrap:pretty}.d li{text-wrap:balance}.d .lead{font-size:clamp(20px,1.6vw,24px);line-height:1.38}
+ul{list-style:none;color:var(--soft);margin-top:16px}li+li{margin-top:5px}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:#efede880}
+a:hover{text-decoration-color:currentColor}a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:18px}
+/* the focus ring of the lens, down the right side */
+#ring{position:fixed;right:var(--m);top:0;height:100svh;width:120px;overflow:hidden;-webkit-mask-image:linear-gradient(#0000 4%,#000 38%,#000 62%,#0000 96%);mask-image:linear-gradient(#0000 4%,#000 38%,#000 62%,#0000 96%)}
+#ring button{position:absolute;right:0;top:50%;appearance:none;background:none;border:0;color:var(--ink);font:400 17px/1 Funnel,sans-serif;font-variant-numeric:tabular-nums;padding:10px 0 10px 20px;margin-top:-18px;cursor:pointer;white-space:nowrap}
+#ring button:focus-visible{outline:2px solid var(--ink)}
+@media(max-width:820px){body{font-size:17px}.d{margin-top:18px}#ring{display:none}ul{margin-top:12px}}
+@media print{#stage{position:static;height:auto;overflow:visible}#room{height:0!important}#ring{display:none}html,body{background:#fff;color:#000}.p{position:static;transform:none!important;filter:none!important;opacity:1!important;visibility:visible!important;width:auto;margin:0 0 18px}.d{opacity:1!important;visibility:visible!important;transform:none!important;width:auto;margin-top:4px}h1,h2{font-size:24px}}
+</style>
+</head>
+<body>
+<main id="stage"></main>
+<div id="ring" aria-label="Jump to a year"></div>
+<div id="room"></div>
+<script src="../../core.js"></script>
+<script src="../../me.js"></script>
+<script>
+Page.start(me => {
+  const { h, $, link, clamp, lerp, ease, mouse } = Page, stage = $('#stage'), ring = $('#ring'), rest = me.links.filter(l => l.url !== me.ask.url), bare = u => u.replace(/^https?:\/\/(www\.)?|\/$/g, '');
+  const data = [
+    { t: me.name, y: 'Start', d: [h('p', { class: 'lead' }, me.hello), h('ul', {}, [me.role, me.place].filter(Boolean).map(s => h('li', {}, s)))] },
+    ...me.stops.map(o => ({ t: o.title, y: o.span ? String(o.span.year) : o.when, d: [h('p', { class: 'when' }, [o.where, o.when].filter(Boolean).join(', ')), o.say && h('p', { class: 'lead' }, o.say), o.wins.length > 0 && h('ul', {}, o.wins.map(w => h('li', {}, w))), o.url && h('p', { class: 'when' }, link(o.url, 'See more'))] })),
+    ...me.made.map((o, i) => ({ t: o.name, y: i ? '' : 'Made', d: [h('p', { class: 'lead' }, o.say), o.url && h('ul', {}, h('li', {}, link(o.url, bare(o.url))))] })),
+    { t: 'Say hello', y: 'Hello', d: [me.ask.more && h('p', { class: 'lead' }, me.ask.more), h('nav', {}, me.ask.url && link(me.ask.url, me.ask.label), rest.map(l => link(l.url, l.label)))] }];
+  let step = 1, W, H, small; const N = data.length, go = i => scrollTo({ top: i * step, behavior: Page.calm ? 'auto' : 'smooth' });
+  const planes = data.map((o, i) => { const d = h('div', { class: 'd' }, o.d), e = h('section', { class: 'p', 'aria-label': o.t }, h(i ? 'h2' : 'h1', {}, o.t), d); e.addEventListener('focusin', () => { if (Math.abs(Page.y / step - i) > 0.6) go(i); }); return { e, d, o }; }); stage.append(...planes.map((p, i) => (p.e.style.zIndex = N - i, p.e)));
+  let last = ''; const marks = data.map((o, i) => { const show = o.y && o.y !== last; if (o.y) last = o.y; return show ? h('button', { type: 'button', onclick: () => go(i) }, o.y) : null; }); ring.append(...marks.filter(Boolean));
+  Page.resize(() => { W = innerWidth; H = innerHeight; small = W <= 820; step = small ? H * 0.78 : 620; $('#room').style.height = (N - 1) * step + H + 'px';
+    planes.forEach((p, i) => { const long = p.o.t.length, w = small ? W - 44 : W * 0.62; p.e.style.setProperty('--w', w + 'px'); p.e.style.setProperty('--fs', (small ? clamp((W * 1.42) / Math.max(6, ...p.o.t.split(/\s+/).map(s => s.length)), 30, i ? 54 : 84) : clamp((W * 1.32) / Math.max(9, Math.min(long, 21)), 60, i ? 124 : 150)) + 'px'); p.w = w; p.tall = p.e.offsetHeight; p.head = p.e.firstChild.offsetHeight; }); });
+  const calm = Page.calm; let mx = 0, my = 0;
+  Page.frame((t, dt) => {
+    const raw = clamp(Page.y / step, 0, N - 1), near = Math.round(raw), at = calm ? near : Page.settle(raw - Math.sin((raw - near) * Math.PI * 2) * 0.115); mx = lerp(mx, mouse.on * (mouse.x / W - 0.5), 0.05); my = lerp(my, mouse.on * (mouse.y / H - 0.5), 0.05);
+    const c = planes[near], foot = small ? clamp(H * 0.64 - c.tall, 26, H * 0.17) + c.tall + 26 : 0;
+    planes.forEach((p, i) => {
+      const z = i - at, on = Math.abs(z) < 0.5; if (z < -0.95 || z > 3.6) { if (p.off !== true) { p.e.style.visibility = 'hidden'; p.off = true; } return; } if (p.off !== false) { p.e.style.visibility = 'visible'; p.off = false; }
+      const s = 1 / (1 + z * (z > 0 ? 0.92 : 0.72)), depth = 1 - s, blur = z > 0 ? Math.min(small ? 7 : 13, 15 * (1 - 1 / (1 + Math.max(0, z - 0.03) * 1.15))) * (small ? 0.6 : 1) : Math.min(24, -z * 34);
+      const hx = small ? 22 : W * 0.075, hy = small ? clamp(H * 0.64 - p.tall, 26, H * 0.17) : clamp((H - p.tall) * 0.34, 30, H * 0.24), far = z > 0 ? 1 - Math.exp(-z * 0.62) : depth, vx = small ? W * 0.74 : W * 0.86, vy = small ? H * 1.02 : H * 1.04; // it all runs away to one point
+      const x = lerp(hx, vx, far) - mx * (s * 46 - 30); let y = lerp(hy, small && z > 0 ? lerp(vy, H * 1.24, clamp(1 - z * 0.45)) : vy, far) - my * (s * 30 - 20) - (z > 0 ? (p.head * s) / 2 : 0) * clamp(z); if (small && i > near) y += Math.max(0, foot - y) * clamp(z * 1.6 - 0.6); const a = z > 0 ? (z < 1 ? lerp(1, 0.62, z) : 0.62 * (1 - clamp((z - 1) / 2.6))) : 1 - clamp((-z - 0.08) / 0.46);
+      p.e.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${s.toFixed(4)})`; p.e.style.filter = calm || blur < 0.25 ? 'none' : `blur(${(blur / Math.max(0.25, s)).toFixed(2)}px)`; p.e.style.opacity = (calm ? +(z === 0) : a).toFixed(3); p.e.classList.toggle('on', on); const v = z > 0 ? 1 - ease((z - 0.06) / 0.34) : 1; p.d.style.opacity = v.toFixed(3); p.d.style.visibility = v < 0.01 ? 'hidden' : '';
+    });
+    if (!small) marks.forEach((b, i) => { if (!b) return; const z = i - at, ang = clamp(z * 0.24, -1.5, 1.5); b.style.transform = `translateY(${(Math.sin(ang) * H * 0.44).toFixed(1)}px) scaleY(${Math.max(0.2, Math.cos(ang)).toFixed(3)})`; b.style.opacity = (Math.abs(ang) > 1.45 ? 0 : 0.42 + 0.58 * clamp(1 - Math.abs(z) * 1.6)).toFixed(3); });
+  });
+});
+</script>
+</body>
+</html>

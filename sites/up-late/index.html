@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Up late</title>
+<!-- Rain on the window, a lamp, a sleeping cat. Your story is written on the fogged glass. Wipe it to see who else is awake. -->
+<style>
+@font-face{font-family:Shantell;src:url(../../fonts/shantell-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Shantell;src:url(../../fonts/shantell-700.woff2);font-weight:700;font-display:swap}
+:root{--accent:#ffc46b;--glass:#eef4ee;--kit-bg:#2a2127;--kit-ink:#ffe9c9;--kit-round:9px;--kit-font:Shantell,sans-serif;--kit-size:15px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#241c22}
+body{margin:0;color:var(--glass);font:500 20px/1.46 Shantell,"Comic Sans MS",sans-serif;overflow-x:clip}
+#win,#room{position:fixed;inset:0;height:100vh;height:100lvh}#win{width:100%}#room{pointer-events:none;overflow:hidden;z-index:4}
+#room::before{content:"";position:absolute;left:max(8px,3vw);right:max(8px,3vw);top:58px;bottom:clamp(106px,19vh,168px);border-radius:6px;box-shadow:0 0 0 12px #5b4034,0 0 0 15px #35251f,0 0 0 200vmax #3b2f33,inset 0 0 0 3px #0005,inset 0 10px 34px #0006}
+#glow{position:absolute;right:max(-34vmin,-300px);bottom:-10vmin;width:105vmin;height:95vmin;background:radial-gradient(closest-side,#ffb45e70,#ff9d4a2e 45%,#0000);mix-blend-mode:screen;transition:opacity .5s}.dim #glow,.dim .shine{opacity:.1}
+#sill{position:absolute;left:0;right:0;bottom:0;height:clamp(66px,12.5vh,112px);background:linear-gradient(#9c6b4a 0 8px,#74503b 8px 13px,#0000 13px),linear-gradient(90deg,#5a3e31,#7d553d 70%,#96643f)}
+#sill svg{position:absolute;overflow:visible;display:block}
+#cat{left:max(12px,6vw);bottom:46%;width:clamp(128px,20vw,250px)}#radio{right:clamp(118px,25vw,380px);bottom:42%;width:clamp(92px,12vw,158px)}#mug{left:clamp(154px,30vw,430px);bottom:36%;width:clamp(46px,5.6vw,72px)}#lamp{right:max(-6px,2vw);bottom:40%;width:clamp(104px,16vw,212px)}
+.hit{pointer-events:auto;cursor:pointer}
+.sleep{animation:br 4.4s ease-in-out infinite;transform-origin:50% 100%}@keyframes br{50%{transform:scale(1.012,1.035)}}
+.tail{animation:tl 6s ease-in-out infinite;transform-origin:200px 100px}@keyframes tl{0%,70%,100%{transform:none}80%{transform:rotate(-7deg)}88%{transform:rotate(3deg)}}
+.steam{animation:up 4.6s ease-in-out infinite}.steam+.steam{animation-delay:-2.3s}@keyframes up{0%{opacity:0;transform:translateY(8px)}40%{opacity:.55}100%{opacity:0;transform:translateY(-18px)}}
+.reel{transform-box:fill-box;transform-origin:50% 50%}.playing .reel{animation:sp 3s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.note{position:fixed;z-index:3;left:max(26px,9vw);width:min(620px,calc(100vw - 52px));top:58px;bottom:clamp(120px,22vh,196px);display:flex;flex-direction:column;justify-content:center;visibility:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(97deg,#000 calc(var(--m)*130% - 30%),#0000 calc(var(--m)*130%));mask-image:linear-gradient(97deg,#000 calc(var(--m)*130% - 30%),#0000 calc(var(--m)*130%));text-shadow:0 1px 10px #1b2a30}
+.note a{pointer-events:auto}
+.note h1{font:700 100px/.98 Shantell,sans-serif;letter-spacing:-.045em;margin:0}
+.note h2{font:700 clamp(31px,4.3vw,56px)/1.04 Shantell,sans-serif;letter-spacing:-.035em;margin:4px 0 12px;overflow-wrap:break-word;text-wrap:balance}
+.note p{margin:0 0 9px;text-wrap:pretty}.note .when{font-size:17px;line-height:1.3;margin:0;color:#cfe0dc}.note .hello{font-size:clamp(21px,2.3vw,28px);line-height:1.35;margin-top:18px;max-width:21em}
+.note ul{list-style:none;margin:8px 0 0;padding:0;font-size:18px;line-height:1.36}.note li{padding:4px 0 4px 24px;position:relative}.note li::before{content:"";position:absolute;left:2px;top:12px;width:9px;height:11px;border-radius:60% 60% 60% 60%/80% 80% 45% 45%;background:#a9d3d6}
+.note a{color:var(--accent-lit,var(--accent));font-weight:700;display:inline-block;padding:6px 0;text-underline-offset:5px}.note a.go{background:var(--accent);color:var(--on-accent,#2a1d14);text-decoration:none;text-shadow:none;border-radius:12px;padding:14px 26px;font-size:21px;line-height:1.15;margin:6px 0 10px;align-self:flex-start}.note .more a{margin-right:20px;color:inherit}
+@media(max-width:700px){#sill #lamp{width:96px}#sill #radio{right:100px}#sill #mug{display:none}.note ul{font-size:17px}.note{justify-content:flex-start;padding-top:26px}}
+@media(prefers-reduced-motion:reduce){#sill svg *{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="win" aria-hidden="true"></canvas>
+<main></main>
+<div id="room"><div id="glow"></div><div id="sill"></div></div>
+<script src="../../kit.js"></script>
+<script src="../../me.js"></script>
+<script>
+Kit.start(me => {
+  const { h, s, $, seed, clamp, lerp, span, dwell, sound } = Kit, R = seed(me.name), TAU = 6.2832, root = document.documentElement;
+
+  /* what gets written on the glass */
+  const names = (innerWidth < 600 && me.last ? [me.first, me.last] : [me.name]).map(n => h('span', null, n));
+  const notes = [h('article', { class: 'note', style: { width: 'min(980px,82vw)' } }, h('h1', null, names.map(n => h('div', null, n))), h('p', { class: 'hello' }, me.hello || me.role), h('p', { class: 'when', style: { 'margin-top': '14px' } }, 'Wipe the glass. Someone else is up too.'))];
+  me.beats.forEach(b => notes.push(h('article', { class: 'note' }, h('p', { class: 'when' }, [b.when, b.where].filter(Boolean).join(', ') || 'Made after midnight'), h('h2', null, b.title), h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && h('div', null, Kit.link({ url: b.url, label: 'Take a look' })))));
+  notes.push(h('article', { class: 'note' }, h('p', { class: 'when' }, 'Before you go to sleep'), h('h2', null, me.ask.line), me.ask.url && Kit.link(me.ask, { class: 'go' }), h('div', { class: 'more' }, me.links.filter(l => l.url !== me.ask.url).map(l => Kit.link(l)))));
+  $('main').append(...notes); names.forEach(n => Kit.fit(n, 0.62)); const N = notes.length - 1; Kit.track(N * 1.25 + 1);
+
+  /* the window sill */
+  const p = (d, f, o) => s('path', { d, fill: f, ...o }), ln = (c, w) => ({ fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  const press = (e, label, fn) => { for (const [k, v] of Object.entries({ role: 'button', tabindex: 0, 'aria-label': label })) e.setAttribute(k, v); e.classList.add('hit'); e.addEventListener('click', fn); e.addEventListener('keydown', q => { if (q.key === 'Enter' || q.key === ' ') { q.preventDefault(); fn(); } }); return e; };
+  const cat = press(s('svg', { id: 'cat', viewBox: '0 0 240 112' }, s('g', { class: 'sleep' }, p('M22 110C8 70 40 26 112 24C184 22 224 62 218 110z', '#d98f4e'), p('M104 25q6 18-2 34M130 24q8 18 2 38M156 29q10 16 5 36M180 40q9 14 6 30', '#0000', ln('#b86c35', 7)), p('M150 110q8-26 34-24q30 4 34 24z', '#c67d40')), s('g', null, p('M24 58L22 26L46 42zM96 58L98 26L72 42z', '#d98f4e'), p('M29 46L28 34L39 42zM91 46L92 34L80 42z', '#f0b59a'), s('ellipse', { cx: 60, cy: 74, rx: 44, ry: 35, fill: '#e09c5c' }), s('ellipse', { cx: 60, cy: 90, rx: 21, ry: 15, fill: '#f8e3c8' }), p('M52 43q3 9 0 16M60 41v16M68 43q-3 9 0 16', '#0000', ln('#b86c35', 5)), s('g', { class: 'eyes' }, p('M32 73q8 8 17 1M71 74q8 7 17-1', '#0000', ln('#4a2d22', 4))), p('M56 82h8l-4 5z', '#c46a5a'), p('M60 87q-5 7-11 2M60 87q5 7 11 2', '#0000', ln('#4a2d22', 2.6)), p('M22 84l-17-4M23 91l-16 2M98 84l17-4M97 91l16 2', '#0000', ln('#fff4e066', 2))), s('g', { class: 'tail' }, p('M204 98C214 118 150 116 116 106', '#0000', ln('#c67d40', 17)), p('M126 108L116 106', '#0000', ln('#f8e3c8', 17)))), 'Pet the cat', () => { Kit.say('Prrrrrr.'); for (let i = 0; i < 26; i++) sound.tone(52 + (i % 2) * 7, 0.07, 'triangle', 0.16, i * 0.055); });
+  const radio = press(s('svg', { id: 'radio', viewBox: '0 0 160 104' }, p('M30 14L118 -26', '#0000', ln('#b9a99a', 4)), s('rect', { y: 12, width: 160, height: 92, rx: 12, fill: '#4f7a78' }), s('rect', { y: 12, width: 160, height: 22, rx: 11, fill: '#679893' }), [30, 130].map(x => [s('circle', { cx: x, cy: 68, r: 25, fill: '#263a3c' }), s('circle', { cx: x, cy: 68, r: 17, ...ln('#4d6e6e', 2.5) }), s('circle', { cx: x, cy: 68, r: 6, fill: '#7fa6a2' })]), s('rect', { x: 59, y: 46, width: 42, height: 34, rx: 4, fill: '#f3dfbd' }), [70, 90].map(x => s('g', { class: 'reel' }, s('circle', { cx: x, cy: 62, r: 7.5, fill: '#4a2d22' }), p(`M${x} 55.500V68.500M${x - 6.500} 62H${x + 6.500}`, '#0000', ln('#f3dfbd', 2)))), s('rect', { x: 62, y: 86, width: 36, height: 8, rx: 4, fill: 'var(--accent)' }), [14, 28, 42].map(x => s('rect', { x, y: 5, width: 11, height: 9, rx: 2, fill: '#d9785a' }))), 'Play some quiet music', () => sound.toggle());
+  sound.subs.push(on => { radio.classList.toggle('playing', on); radio.setAttribute('aria-label', on ? 'Stop the music' : 'Play some quiet music'); });
+  const mug = s('svg', { id: 'mug', viewBox: '0 0 80 92', 'aria-hidden': 'true' }, [30, 46].map((x, i) => p(`M${x} 26q${i ? 9 : -9}-9 0-18t0-18`, '#0000', { class: 'steam', ...ln('#fff', 4) })), p('M58 48q22-4 20 16t-24 14', '#0000', ln('#d6694c', 8)), p('M8 34H64V76Q64 92 48 92H24Q8 92 8 76z', '#e07a58'), p('M8 50H64V60H8z', '#f3c9a4'), s('ellipse', { cx: 36, cy: 34, rx: 28, ry: 6, fill: '#4a2d22' }));
+  const lamp = press(s('svg', { id: 'lamp', viewBox: '0 0 200 236' }, p('M10 92L88 92L150 236H-74z', '#ffcf7a26', { class: 'shine' }), p('M150 226L172 128L84 50', '#0000', ln('#2f4a48', 10)), s('ellipse', { cx: 150, cy: 228, rx: 44, ry: 10, fill: '#2f4a48' }), s('circle', { cx: 172, cy: 128, r: 9, fill: '#d9a45c' }), p('M52 32L108 52L92 100Q50 118 4 80z', '#3d615d'), p('M4 80Q50 118 92 100Q48 92 4 80z', '#ffe3a3', { class: 'shine' }), s('circle', { cx: 82, cy: 42, r: 8, fill: '#d9a45c' })), 'Switch the lamp', () => { root.classList.toggle('dim'); sound.noise(0.04, 0.3, 2600); });
+  $('#sill').append(lamp, radio, mug, cat);
+
+  /* the street behind the glass: drawn once per size */
+  let ready = false; const g = Kit.canvas($('#win'), () => ready && build(), 1.6), city = document.createElement('canvas'), fog = document.createElement('canvas'), haze = document.createElement('canvas'); let lit = [], fk = 0.5, glassBox = {};
+  const treats = me.treats.length ? me.treats : ['Someone waves back.', 'Another night owl.', 'Good company at this hour.']; Kit.quest(treats.length, 'awake'); Kit.onall = () => Kit.say('The whole street is awake now. Sorry, neighbours.');
+  function build() {
+    const W = g.w, H = g.h; if (!W) return; const thin = W < 700, q = seed(me.name + 'street'), c = city.getContext('2d'), k = Math.min(1.6, devicePixelRatio || 1);
+    city.width = W * k; city.height = H * k; c.setTransform(k, 0, 0, k, 0, 0); fog.width = Math.ceil(W * fk); fog.height = Math.ceil(H * fk); const f = fog.getContext('2d'); f.setTransform(fk, 0, 0, fk, 0, 0);
+    const bot = H - clamp(H * 0.19, 106, 168); glassBox = { x: Math.max(8, W * 0.03), y: 58, b: bot };
+    let gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#18283a'); gr.addColorStop(0.7, '#3b4a5e'); gr.addColorStop(1, '#5a5566'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    for (let x = -10; x < W;) { const w = 40 + q() * 70, t = H * (0.2 + q() * 0.26); c.fillStyle = ['#24354a', '#283a50', '#203044'][Math.floor(q() * 3)]; c.fillRect(x, t, w, H); for (let i = 0; i < 26; i++) if (q() < 0.4) { c.fillStyle = q() < 0.7 ? '#e8b56b88' : '#8fb6c788'; c.fillRect(x + 6 + Math.floor(q() * (w / 12)) * 12, t + 12 + Math.floor(q() * 18) * 15, 5, 7); } x += w + 3; }
+    /* the flats across the road */
+    const cw = thin ? 62 : 104, rh = thin ? 74 : 112, top = H * (thin ? 0.16 : 0.2), cells = []; let r = 0;
+    for (let x = thin ? -20 : -30, b = 0; x < W; b++) { const cols = 2 + Math.floor(q() * 2), w = cols * cw + 26, t = top + q() * H * 0.14; c.fillStyle = ['#3d3540', '#4a3a3c', '#353a46', '#443844'][b % 4]; c.fillRect(x, t, w, H); c.fillStyle = '#ffffff0d'; for (let y = t + 8; y < H; y += 13) c.fillRect(x, y, w, 2); c.fillStyle = '#231f28'; c.fillRect(x - 5, t - 9, w + 10, 13); c.fillRect(x + w * 0.2, t - 40, 26, 32); if (b % 2) { c.fillRect(x + w * 0.6, t - 66, 4, 58); c.fillRect(x + w * 0.6 - 16, t - 60, 36, 3); }
+      for (let i = 0; i < cols; i++) for (let y = t + 30; y < bot + 20; y += rh) { const X = x + 24 + i * cw, ww = cw - (thin ? 24 : 34), wh = rh - (thin ? 30 : 40); c.fillStyle = '#1d1b25'; c.fillRect(X - 4, y - 4, ww + 8, wh + 8); c.fillStyle = q() < 0.18 ? '#7e6a55' : '#222836'; c.fillRect(X, y, ww, wh); c.fillStyle = '#14131b'; c.fillRect(X + ww / 2 - 1.5, y, 3, wh); c.fillStyle = '#5d4c4c'; c.fillRect(X - 7, y + wh + 4, ww + 14, 5); if (y > 74 && y + wh < bot - 8 && X > glassBox.x + 8 && X + ww < W - glassBox.x - 8) cells.push({ x: X, y, w: ww, h: wh }); } x += w + 4; }
+    /* people who are also awake, spread over the wall, away from the words where there is room */
+    const pool = cells.map(e => ({ e, v: (thin ? (e.y > H * 0.5 ? 2 : 0) : e.x > W * 0.55 ? 2 : 0) + q() })).sort((a, b) => b.v - a.v).map(o => o.e), old = lit;
+    lit = treats.map((text, i) => { const e = pool[i % Math.max(1, pool.length)] || { x: W * 0.7, y: H * 0.4, w: 60, h: 60 }; return { ...e, i, text, kind: Math.floor(q() * 5), on: old[i] ? old[i].on : 0, met: old[i] ? old[i].met : false }; });
+    f.clearRect(0, 0, W, H); f.fillStyle = 'rgba(58,82,90,.93)'; f.fillRect(0, 0, W, H);
+    /* the glass is thinner away from the words, so the street shows through as soft shapes */
+    haze.width = Math.ceil(W / 5); haze.height = Math.ceil(H / 5); const z = haze.getContext('2d'); z.drawImage(city, 0, 0, haze.width, haze.height); z.globalCompositeOperation = 'destination-in'; const m = thin ? z.createLinearGradient(0, haze.height * 0.4, 0, haze.height * 0.62) : z.createLinearGradient(haze.width * 0.38, 0, haze.width * 0.72, 0); m.addColorStop(0, 'rgba(0,0,0,.06)'); m.addColorStop(1, 'rgba(0,0,0,.62)'); z.fillStyle = m; z.fillRect(0, 0, haze.width, haze.height);
+  }
+  const person = (x, o, t) => { const { x: X, y: Y, w, h: hh } = o, u = w / 60, b = Y + hh; x.save(); x.beginPath(); x.rect(X, Y, w, hh); x.clip(); x.fillStyle = '#5a2f28'; const cx = X + w * 0.5, m = Math.sin(t * 1.6 + o.i) * 2 * u;
+    if (o.kind === 0) { x.beginPath(); x.ellipse(cx, b - 11 * u, 13 * u, 13 * u, 0, 0, TAU); x.fill(); x.beginPath(); x.arc(cx, b - 28 * u, 9 * u, 0, TAU); x.fill(); x.beginPath(); x.moveTo(cx - 9 * u, b - 30 * u); x.lineTo(cx - 8 * u, b - 43 * u); x.lineTo(cx, b - 35 * u); x.lineTo(cx + 8 * u, b - 43 * u); x.lineTo(cx + 9 * u, b - 30 * u); x.fill(); }
+    else { x.beginPath(); x.roundRect(cx - 14 * u + m, b - 26 * u, 28 * u, 40 * u, 11 * u); x.fill(); x.beginPath(); x.arc(cx + m, b - 36 * u, 9.5 * u, 0, TAU); x.fill(); x.lineWidth = 5 * u; x.lineCap = 'round'; x.strokeStyle = '#5a2f28'; x.beginPath(); if (o.kind === 1) { x.moveTo(cx + 12 * u + m, b - 20 * u); x.lineTo(cx + 23 * u, b - 38 * u - m * 2); } if (o.kind === 2) { x.fillRect(cx - 28 * u, b - 14 * u, 22 * u, 15 * u); x.moveTo(cx - 10 * u, b - 16 * u); x.lineTo(cx - 18 * u, b - 14 * u); } if (o.kind === 3) { x.moveTo(cx - 11 * u + m, b - 22 * u); x.lineTo(cx - 23 * u, b - 34 * u + m * 2); x.moveTo(cx + 11 * u + m, b - 22 * u); x.lineTo(cx + 23 * u, b - 34 * u - m * 2); } if (o.kind === 4) { x.moveTo(cx + 8 * u + m, b - 18 * u); x.lineTo(cx + 15 * u + m, b - 30 * u); } x.stroke(); } x.restore(); };
+
+  ready = true; build();
+
+  /* wiping, dripping, fogging up again */
+  const drops = Array.from({ length: 24 }, () => ({ x: Math.random(), y: Math.random(), r: 2 + Math.random() * 3.4, v: 0, wait: Math.random() * 5 })), specks = Array.from({ length: 150 }, () => [Math.random(), Math.random(), 0.7 + Math.random() * 1.8]);
+  let last = null, fogT = 0;
+  const wipe = (x, y, r = 46) => { if (!fog.width) return; const f = fog.getContext('2d'); f.globalCompositeOperation = 'destination-out'; f.lineCap = 'round'; for (const [k, a] of [[1, 0.35], [0.74, 0.55], [0.5, 1]]) { f.strokeStyle = `rgba(0,0,0,${a})`; f.lineWidth = r * 2 * k; f.beginPath(); f.moveTo(last ? last[0] : x, last ? last[1] : y); f.lineTo(x + 0.1, y); f.stroke(); } f.globalCompositeOperation = 'source-over'; last = [x, y]; for (const o of lit) if (!o.met && o.on > 0.5 && x > o.x - 14 && x < o.x + o.w + 14 && y > o.y - 14 && y < o.y + o.h + 14) { o.met = true; Kit.find('w' + o.i); Kit.say(o.text); } };
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) wipe(e.clientX, e.clientY); }, { passive: true });
+  addEventListener('touchstart', e => { last = null; wipe(e.touches[0].clientX, e.touches[0].clientY, 38); }, { passive: true }); addEventListener('touchmove', e => wipe(e.touches[0].clientX, e.touches[0].clientY, 38), { passive: true }); addEventListener('pointerout', () => { last = null; });
+  Kit.lofi(me.name + 'late', { bpm: 70, low: 44, drums: 1, air: 'rain' });
+  const hum = new Array(notes.length).fill(0);
+  Kit.frame((t, dt) => {
+    const x = g.x, W = g.w, H = g.h, pos = dwell(Kit.p * N, 0.4), rain = 1 - span(Kit.p, 0.8, 1) * 0.85;
+    x.drawImage(city, 0, 0, W, H);
+    lit.forEach((o, i) => { const want = Kit.p * (N + 1) > (i * N) / Math.max(1, lit.length) - 0.4 ? 1 : 0; o.on = lerp(o.on, want, 1 - Math.pow(0.1, dt)); if (o.on < 0.02) return; x.globalAlpha = o.on; x.fillStyle = '#ffc873'; x.fillRect(o.x, o.y, o.w, o.h); x.fillStyle = '#ffe2a6'; x.fillRect(o.x, o.y, o.w, o.h * 0.3); person(x, o, Kit.calm ? 0 : t); x.fillStyle = '#6b4a3a'; x.fillRect(o.x + o.w / 2 - 1.5, o.y, 3, o.h); x.globalAlpha = 1; });
+    if (!Kit.calm) { x.strokeStyle = `rgba(190,215,225,${0.24 * rain})`; x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i < 90 * rain; i++) { const a = ((i * 173.3) % W), y = ((i * 97 + t * (620 + (i % 5) * 90)) % (H + 60)) - 30; x.moveTo(a, y); x.lineTo(a - 3, y + 22); } x.stroke(); }
+    /* the glass itself */
+    const f = fog.getContext('2d'); fogT += dt; if (fogT > 0.12) { fogT = 0; f.fillStyle = `rgba(58,82,90,${Kit.calm ? 0.01 : 0.015})`; f.fillRect(0, 0, W, H); }
+    f.globalCompositeOperation = 'destination-out'; if (!Kit.calm) for (const d of drops) { d.wait -= dt; if (d.wait > 0) continue; d.v = Math.min(210, d.v + dt * (60 + d.r * 40)); if (Math.random() < 0.02) d.v *= 0.2; const y0 = d.y * H; d.y += (d.v * dt) / H; d.x += (Math.random() - 0.5) * 0.0009; f.strokeStyle = 'rgba(0,0,0,.26)'; f.lineWidth = d.r * 1.4; f.beginPath(); f.moveTo(d.x * W, y0); f.lineTo(d.x * W, d.y * H); f.stroke(); if (d.y > 0.86) { d.y = Math.random() * 0.3; d.x = Math.random(); d.v = 0; d.wait = Math.random() * 6 + (1 - rain) * 20; } }
+    f.globalCompositeOperation = 'source-over'; x.drawImage(fog, 0, 0, W, H); x.drawImage(haze, 0, 0, W, H);
+    for (const o of lit) if (o.on > 0.05) { const cx = o.x + o.w / 2, cy = o.y + o.h / 2, r = o.w * (o.met ? 1.7 : 1.35), q = x.createRadialGradient(cx, cy, 0, cx, cy, r); q.addColorStop(0, `rgba(255,196,110,${(o.met ? 0.5 : 0.4) * o.on})`); q.addColorStop(1, 'rgba(255,196,110,0)'); x.fillStyle = q; x.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    x.fillStyle = 'rgba(225,240,242,.34)'; for (const [a, b, r] of specks) { x.beginPath(); x.arc(a * W, b * H * 0.86, r, 0, TAU); x.fill(); } for (const d of drops) { x.fillStyle = 'rgba(215,235,238,.55)'; x.beginPath(); x.ellipse(d.x * W, d.y * H, d.r * 0.85, d.r * 1.25, 0, 0, TAU); x.fill(); }
+    /* the words appear as if a finger wrote them */
+    notes.forEach((e, i) => { const d = Math.abs(pos - i), on = d < 0.5; hum[i] = Kit.calm ? +on : clamp(hum[i] + (on ? dt * 1.25 : -dt * 3)); const v = hum[i] > 0 ? 'visible' : 'hidden'; if (e.style.visibility !== v) e.style.visibility = v; if (v === 'visible') { e.style.setProperty('--m', Kit.ease(hum[i]) * 1.02); e.style.opacity = on ? 1 : hum[i]; } });
+  });
+  document.fonts && document.fonts.ready.then(() => notes.forEach(e => Kit.room(e)));
+}, { sound: true });
+</script>
+</body>
+</html>
