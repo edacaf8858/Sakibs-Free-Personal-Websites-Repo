@@ -52,9 +52,10 @@ Rules
   const owner = [el('button', { type: 'button', onclick: () => { keep(); leave(); setTimeout(() => $('form').scrollIntoView({ block: 'start' }), 60); } }, 'Edit words'), el('button', { type: 'button', className: 'w', onclick: () => { keep(); bring('tip'); } }, 'Download'), el('button', { type: 'button', className: 's', onclick: () => { keep(); share('tip'); } }, 'Copy my link')];
   visit.querySelector('.bar').append(...owner); const tip = el('p', { id: 'tip', className: 'tip', role: 'status' }); visit.append(tip);
   const keep = () => { chosen = inside || chosen; $('pick').value = chosen; live(); save(); };
-  const enter = id => { if (!door(id)) return; inside = id; whos(); if (!visit.open) { visit.showModal(); visit.focus(); } frame(); tip.textContent = ''; };
+  const rest = () => { const f = $('live').cloneNode(); f.removeAttribute('src'); $('live').replaceWith(f); }; // one website at a time: a phone has little memory, so the small preview stops while a door is open
+  const enter = id => { if (!door(id)) return; inside = id; whos(); if (!visit.open) { rest(); visit.showModal(); visit.focus(); document.documentElement.classList.add('inside'); } frame(); tip.textContent = ''; };
   const leave = () => { if (visit.open) visit.close(); };
-  visit.addEventListener('close', () => { visit.querySelector('iframe')?.remove(); document.querySelectorAll('.house.open').forEach(h => h.classList.remove('open')); if (location.hash && $('pick').value) history.replaceState(null, '', location.pathname + location.search); document.querySelector(`[data-door="${inside}"]`)?.focus({ preventScroll: true }); inside = null; });
+  visit.addEventListener('close', () => { document.documentElement.classList.remove('inside'); visit.querySelector('iframe')?.remove(); live(); document.querySelectorAll('.house.open').forEach(h => h.classList.remove('open')); if (location.hash && $('pick').value) history.replaceState(null, '', location.pathname + location.search); document.querySelector(`[data-door="${inside}"]`)?.focus({ preventScroll: true }); inside = null; });
   const route = async () => { // #lens opens a design, #lens?name=... or #lens~d... opens somebody's own site
     const h = location.hash, id = h.slice(1); if (door(id)) return enter(id);
     let got = null, broken = false; try { got = (await Words.unpack(h)) || Words.read(h); } catch { broken = true; }
@@ -80,7 +81,7 @@ Rules
 
   /* ---------- the boxes ---------- */
   const say = (t, bad, id = 'msg') => { $(id).textContent = t; $(id).classList.toggle('bad', !!bad); };
-  let timer; const live = (wait = 0) => { clearTimeout(timer); timer = setTimeout(() => load($('live'), chosen), wait); };
+  let timer; const live = (wait = 0) => { clearTimeout(timer); timer = setTimeout(() => visit.open || load($('live'), chosen), wait); };
   const save = () => { try { localStorage.setItem('pick-a-door', JSON.stringify({ me, chosen })); } catch {} window.claude?.hot?.snapshot?.(() => ({ me, chosen, cv: $('cv').value })); };
   const changed = () => { save(); live(700); again(); };
   const words = t => t.trim().split(/\s+/).filter(Boolean).length;

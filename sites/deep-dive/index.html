@@ -53,6 +53,8 @@ Kit.start(me => {
   const nm = (innerWidth < 600 && me.last ? [me.first, me.last] : [me.name]).map(t => h('span', null, t));
   main.append(h('header', null, h('h1', null, nm.map(n => h('div', null, n))), h('div', null, h('p', null, me.hello || me.role), h('p', null, 'Scroll to dive.'))));
   nm.forEach(n => Kit.fit(n, 0.8));
+  const top = $('header'), title = $('h1'), lift = () => { title.style.marginTop = Math.min(0, top.offsetHeight * 0.2 - 8 - title.offsetHeight * 0.76) + 'px'; }; // a tall name moves up, never onto the words below it
+  const watch = new ResizeObserver(lift); watch.observe(title); watch.observe(top);
   const shell = i => {
     const b = h('button', { class: 'shell', type: 'button', 'aria-label': 'Open the shell', onclick: () => { if (!b.classList.contains('open')) { b.classList.add('open'); Kit.find('p' + i); } Kit.say(me.treats[i]); } },
       s('svg', { viewBox: '0 0 100 88' }, s('ellipse', { cx: 50, cy: 66, rx: 42, ry: 17, fill: '#c56a7e' }), s('ellipse', { cx: 50, cy: 62, rx: 36, ry: 11, fill: '#ffd9dc' }), s('g', { class: 'pearl' }, s('circle', { cx: 50, cy: 52, r: 12, fill: '#fff' }), s('circle', { cx: 46, cy: 48, r: 4, fill: '#d8f4ff' })),

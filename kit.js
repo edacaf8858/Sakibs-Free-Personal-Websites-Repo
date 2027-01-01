@@ -212,25 +212,32 @@
 :focus-visible{outline:3px solid var(--kit-focus,currentColor);outline-offset:3px}
 #kit-toast{position:fixed;z-index:70;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,30px);width:max-content;max-width:min(420px,calc(100vw - 32px));padding:13px 18px;border-radius:var(--kit-round,20px);background:var(--kit-bg,#111);color:var(--kit-ink,#fff);font:600 calc(var(--kit-size,14px) + 2px)/1.35 var(--kit-font,system-ui,sans-serif);opacity:0;transition:.35s;pointer-events:none;text-align:center;text-wrap:balance}
 #kit-toast.on{opacity:1;transform:translate(-50%,0)}
-#facts{border:0;padding:0;width:min(680px,100vw - 24px);max-height:min(88vh,900px);max-height:min(88dvh,900px);border-radius:14px;background:#fff;color:#16161a;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:contain}
-#facts::backdrop{background:#000a}#facts .in{padding:clamp(20px,5vw,40px)}#facts header{display:flex;justify-content:space-between;gap:12px;align-items:start}
-#facts h1{font-size:32px;line-height:1.05;margin:0 0 6px;letter-spacing:-.02em}#facts h2{font-size:18px;margin:28px 0 8px;padding-top:14px;border-top:1px solid #ddd}#facts h3{font-size:16px;margin:0}#facts p{margin:4px 0}
-#facts ol,#facts ul{margin:0;padding:0;list-style:none}#facts ol>li{padding:9px 0}#facts li ul{margin:4px 0 0 18px;list-style:disc}#facts small{font-size:14px;color:#55555e}
-#facts a{color:#0b46c9;overflow-wrap:anywhere}#facts button{flex:none;min-height:40px;padding:0 15px;border:1px solid #bbb;border-radius:20px;background:#fff;color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}
-@media print{body>*:not(#facts){display:none!important}#facts{position:static;display:block!important;width:auto;max-height:none}#facts button{display:none}}`;
+#facts{border:0;padding:0;width:min(680px,100vw - 24px);height:auto;max-height:min(88vh,900px);max-height:min(88dvh,900px);border-radius:14px;background:#fff;overscroll-behavior:contain}
+#facts::backdrop{background:#000a}
+@media print{body>*:not(#facts){display:none!important}#facts{position:static;display:block!important;width:auto;max-height:none}}`;
+  /* the facts sit in a sealed box, so a design's own headings and buttons can never reach them */
+  const plain = `:host{all:initial!important;display:block!important}*{box-sizing:border-box}
+.in{padding:clamp(20px,5vw,40px);color:#16161a;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:break-word;outline:0}
+header{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:12px;align-items:start}header>div:first-child{flex:1 1 170px;min-width:0}header>div:last-child{display:flex;gap:6px;flex:none}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;letter-spacing:-.02em}h2{font-size:18px;margin:28px 0 8px;padding-top:14px;border-top:1px solid #ddd}h3{font-size:16px;margin:0}p{margin:4px 0}.hello{font-size:18px;margin-top:14px}.note{margin-top:24px}
+ol,ul{margin:0;padding:0;list-style:none}ol>li{padding:9px 0}li ul{margin:4px 0 0 18px;list-style:disc}small{font-size:14px;color:#55555e}
+a{color:#0b46c9;overflow-wrap:anywhere}button{min-height:40px;padding:0 15px;border:1px solid #bbb;border-radius:20px;background:#fff;color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid #0b46c9;outline-offset:3px}.in:focus-visible{outline:0}@media print{button{display:none}}`;
   const icon = d => K.s('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, K.s('path', { d }));
   const facts = me => {
     const h = K.h, row = b => h('li', null, h('h3', null, b.title), h('small', null, [b.when, b.where].filter(Boolean).join(' · ')), b.say && h('p', null, b.say), b.wins.length > 0 && h('ul', null, b.wins.map(w => h('li', null, w))), b.url && h('p', null, K.link({ url: b.url, label: b.url.replace(/^https?:\/\/(www\.)?|\/$/g, '') })));
     const part = (t, ...k) => [h('h2', null, t), ...k];
-    const d = h('dialog', { id: 'facts', 'aria-label': 'The plain facts' }, h('div', { class: 'in' },
-      h('header', null, h('div', null, h('h1', null, me.name), h('p', null, me.role), h('small', null, me.place)), h('div', { style: { display: 'flex', gap: '6px' } }, !K.framed && h('button', { type: 'button', onclick: () => print() }, 'Print'), h('button', { type: 'button', onclick: () => d.close() }, 'Close'))),
-      me.hello && h('p', { style: { 'font-size': '18px', 'margin-top': '14px' } }, me.hello),
+    const box = h('div'), d = h('dialog', { id: 'facts', 'aria-label': 'The plain facts' }, box), page = h('div', { class: 'in', tabindex: '-1' },
+      h('header', null, h('div', null, h('h1', null, me.name), h('p', null, me.role), h('small', null, me.place)), h('div', null, !K.framed && h('button', { type: 'button', onclick: () => print() }, 'Print'), h('button', { type: 'button', onclick: () => d.close() }, 'Close'))),
+      me.hello && h('p', { class: 'hello' }, me.hello),
       me.now && part('Now', h('p', null, me.now)),
       me.stops.length > 0 && part('The path so far', h('ol', null, me.stops.map(row))),
       me.made.length > 0 && part('Things I made', h('ol', null, me.made.map(row))),
       me.love.length > 0 && part('Things I love', h('p', null, me.love.join(', '))),
       part('Get in touch', h('p', null, me.ask.line), h('ul', null, [me.ask.url && !me.links.some(l => l.url === me.ask.url) && me.ask, ...me.links].filter(Boolean).map(l => h('li', null, K.link(l), /^mailto:/.test(l.url) && l.label.indexOf('@') < 0 && ' ' + l.url.slice(7))))),
-      me.note && h('p', { style: { 'margin-top': '24px' } }, h('small', null, me.note))));
+      me.note && h('p', { class: 'note' }, h('small', null, me.note)));
+    box.attachShadow({ mode: 'open' }).append(h('style', null, plain), page);
+    d.openUp = () => { d.showModal(); d.scrollTop = 0; page.focus({ preventScroll: true }); };
     d.addEventListener('click', e => e.target === d && d.close());
     document.body.append(d);
     return d;
@@ -270,7 +277,7 @@
       }
       document.head.append(K.h('style', null, css));
       const d = facts(me);
-      bar = K.h('nav', { class: 'kit', 'aria-label': 'Page tools' }, K.h('button', { type: 'button', onclick: () => d.showModal() }, 'Just the facts'));
+      bar = K.h('nav', { class: 'kit', 'aria-label': 'Page tools' }, K.h('button', { type: 'button', onclick: () => d.openUp() }, 'Just the facts'));
       if (opt.sound) {
         const b = K.h('button', { type: 'button', 'aria-label': 'Sound', 'aria-pressed': 'false', onclick: () => S.toggle() });
         const face = on => { b.replaceChildren(icon('M4 9v6h4l5 4V5L8 9z' + (on ? 'M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12' : 'M17 9l5 6M22 9l-5 6'))); b.setAttribute('aria-pressed', on); };

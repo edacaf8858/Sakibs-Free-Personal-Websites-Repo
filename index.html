@@ -78,6 +78,7 @@ dialog{outline:0;border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width
 .bar{display:flex;align-items:center;gap:8px 18px;padding:0 var(--m);min-height:60px;border-bottom:1px solid var(--ink)}
 .bar h3{font-size:18px;letter-spacing:-.01em;margin-right:auto}.bar button{appearance:none;background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:10px 0;min-width:28px}.bar button:hover{text-decoration:underline;text-underline-offset:.26em}.bar .s{font-weight:500}
 .bar select{width:auto;border:0;background:none;padding:8px 0;color:var(--soft)}
+.inside body>:not(#visit){visibility:hidden}
 #visit iframe{flex:1;border:0;width:100%;min-height:0;background:#fff}.bar [hidden]{display:none}
 .tip{order:3;padding:13px var(--m) calc(13px + env(safe-area-inset-bottom));border-top:1px solid var(--ink);font-size:16px;line-height:1.4}.tip:empty{display:none}.tip.bad{color:#a3281a}
 @media(max-width:860px){
@@ -132,7 +133,7 @@ dialog{outline:0;border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width
   <div><h3>Get your own address</h3><p>Press Download for one file with everything inside. Upload it to GitHub Pages, Netlify, Vercel or any web host.</p></div>
   <div><h3>Change it for almost nothing</h3><p>Edit the boxes here, or tell your AI what to change. It only ever writes your words, never the website, so it uses very few tokens.</p></div>
 </div></section>
-<div class="wrap"><footer><p>Free for everyone, MIT licence. A New Year's gift from Sakib Mahmud.</p></footer></div>
+<div class="wrap"><footer><p>Free for everyone. A gift from Sakib Mahmud.</p></footer></div>
 
 <dialog id="visit" aria-labelledby="vname"><div class="bar"><button id="out">Back</button><h3 id="vname"></h3><button class="x" id="prev" aria-label="Previous design">←</button><button class="x" id="next" aria-label="Next design">→</button><button class="s" id="mine">Make it mine</button></div></dialog>
 

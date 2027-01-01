@@ -136,7 +136,7 @@ Kit.start(me => {
       const v = on ? 'visible' : 'hidden'; if (e.style.visibility !== v) { e.style.visibility = v; }
       if (!on) return;
       const a = pr((k + 1) * L + HOLD), hh = e.offsetHeight, restY = clamp(hz * 0.98 - hh / 2, 62 + hh / 2, H * 0.62), y = hz - (hz - restY) * s;
-      e.style.transform = `translate(${lerp(a.X - W / 2, 0, span(s, 0.2, 0.9)) * (s < 1 ? 1 : 0)}px,${y - hh / 2}px) scale(${s})`; e.style.opacity = s > 1.15 ? 1 - span(s, 1.15, 1.7) : 1; e.style.pointerEvents = Math.abs(s - 1) < 0.2 ? 'auto' : 'none';
+      e.style.transform = `translate(${lerp(a.X - W / 2, 0, span(s, 0.2, 0.9)) * (s < 1 ? 1 : 0)}px,${y - hh / 2}px) scale(${s})`; e.style.opacity = s > 1.15 ? 1 - span(s, 1.15, 1.7) : W < 700 ? span(pos, 0.15, 0.34) : 1; /* a phone is narrow: the first sign waits for the hello to drive off */ e.style.pointerEvents = Math.abs(s - 1) < 0.2 ? 'auto' : 'none';
     });
     const u0 = span(pos, 0, 0.42), H1 = $('#hero'); H1.style.transform = `scale(${1 + u0 * 1.4}) translateY(${-u0 * 30}vh)`; H1.style.opacity = 1 - span(u0, 0.4, 1); H1.style.visibility = u0 >= 1 ? 'hidden' : 'visible';
 
